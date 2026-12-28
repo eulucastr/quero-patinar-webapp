@@ -1,0 +1,21 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.DS_Store
+
+# variáveis locais (a .env.development é só do ambiente local e pode ir para o git)
+.env
+.env*.local
+
+# banco e arquivos do ambiente local (scripts/db.sh e local-supabase)
+/supabase/.local-db
+/supabase/.local-storage*
+
+# mapa offline completo (PMTiles, fontes e ícones; ver README)
+/.local-map
+
+# testes E2E (Playwright)
+/dist-e2e
+/playwright-report
+/test-results
+/coverage

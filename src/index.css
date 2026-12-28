@@ -1,0 +1,223 @@
+@import 'tailwindcss';
+@import 'maplibre-gl/dist/maplibre-gl.css';
+
+/* Única fonte de cores, espaçamentos e tipografia do app. Regras em docs/design.md. */
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --c-primary: #111114; /* ações principais e barra de navegação */
+  --c-on-primary: #ffffff;
+  --c-tint: #111114; /* texto e ícones sobre o fundo */
+  --c-accent: #efeff2; /* ações secundárias */
+  --c-on-accent: #111114;
+  --c-fg: #111114;
+  --c-muted: #63636e;
+  --c-background: #ffffff;
+  --c-surface: #ffffff;
+  --c-border: #e6e6ea;
+  --c-danger: #ae2012;
+  --c-success: #1b7a3d;
+  color-scheme: light;
+}
+
+.dark {
+  --c-primary: #f5f5f7;
+  --c-on-primary: #111114;
+  --c-tint: #f5f5f7;
+  --c-accent: #2a2a30;
+  --c-on-accent: #f5f5f7;
+  --c-fg: #f5f5f7;
+  --c-muted: #a2a2ad;
+  --c-background: #111114;
+  --c-surface: #1c1c21;
+  --c-border: #2f2f36;
+  --c-danger: #ff8a80;
+  --c-success: #7ee0a1;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-primary: var(--c-primary);
+  --color-on-primary: var(--c-on-primary);
+  --color-tint: var(--c-tint);
+  --color-accent: var(--c-accent);
+  --color-on-accent: var(--c-on-accent);
+  --color-fg: var(--c-fg);
+  --color-muted: var(--c-muted);
+  --color-background: var(--c-background);
+  --color-surface: var(--c-surface);
+  --color-border: var(--c-border);
+  --color-danger: var(--c-danger);
+  --color-success: var(--c-success);
+}
+
+@theme {
+  /* Destaques: cada cor identifica um tipo de conteúdo. Iguais no claro e no escuro. */
+  --color-spot: #0a9396;
+  --color-on-spot: #111114;
+  --color-group: #ee9b00;
+  --color-on-group: #111114;
+  --color-event: #ae2012;
+  --color-on-event: #ffffff;
+  --color-near-black: #111114;
+
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --text-title: 24px;
+  --text-title--line-height: 30px;
+  --text-title--letter-spacing: -0.5px;
+  --text-title--font-weight: 700;
+  --text-subtitle: 17px;
+  --text-subtitle--line-height: 24px;
+  --text-subtitle--letter-spacing: -0.2px;
+  --text-subtitle--font-weight: 600;
+  --text-body: 15px;
+  --text-body--line-height: 22px;
+  --text-label: 13px;
+  --text-label--line-height: 18px;
+  --text-label--font-weight: 500;
+
+  --radius-md: 16px;
+  --radius-lg: 28px;
+
+  --shadow-float: 0px 4px 18px rgba(0, 0, 0, 0.12);
+  --shadow-lift: 0px 8px 28px rgba(0, 0, 0, 0.16);
+  /* Chips sobre o mapa: sombra curta, que cabe na faixa rolável sem ser cortada. */
+  --shadow-chip: 0px 2px 8px rgba(0, 0, 0, 0.16);
+
+  /* Computador (lg): barra lateral flutuante de 216px, a 16px da borda, e mais 16px até o conteúdo. */
+  --spacing-rail: 232px;
+  --spacing-sidebar: 248px;
+  --spacing-panel: 420px;
+
+  --animate-slide-up: slide-up 250ms ease-out;
+  @keyframes slide-up {
+    from {
+      transform: translateY(40px);
+      opacity: 0;
+    }
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+}
+
+/* Espaço que a barra flutuante ocupa na base da tela (no computador a navegação fica na lateral). */
+@utility pb-tab {
+  padding-bottom: calc(max(env(safe-area-inset-bottom), 12px) + 88px);
+  @media (width >= 64rem) {
+    padding-bottom: 32px;
+  }
+}
+@utility bottom-tab {
+  bottom: calc(max(env(safe-area-inset-bottom), 12px) + 72px);
+  @media (width >= 64rem) {
+    bottom: 24px;
+  }
+}
+@utility bottom-safe {
+  bottom: max(env(safe-area-inset-bottom), 12px);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100dvh;
+  }
+  body {
+    @apply bg-background font-sans text-body text-fg antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--c-tint);
+    outline-offset: 2px;
+  }
+}
+
+/* Ícones do Ionicons desenhados inline (as versões outline dependem destas classes). */
+.ionicon {
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+  stroke: currentColor;
+}
+.ionicon-fill-none {
+  fill: none;
+}
+.ionicon-stroke-width {
+  stroke-width: 32px;
+}
+
+/* Créditos e zoom do mapa principal acima da barra flutuante (só no celular). */
+@media (width < 64rem) {
+  .map-above-tab-bar .maplibregl-ctrl-bottom-right,
+  .map-above-tab-bar .maplibregl-ctrl-bottom-left {
+    bottom: calc(max(env(safe-area-inset-bottom), 12px) + 72px);
+  }
+}
+
+/* Botões de zoom: só para mouse; no toque, o gesto de pinça resolve. */
+@media (pointer: coarse) {
+  .maplibregl-ctrl-group:has(.maplibregl-ctrl-zoom-in) {
+    display: none;
+  }
+}
+.maplibregl-ctrl-group:has(.maplibregl-ctrl-zoom-in) {
+  border-radius: 999px;
+  overflow: hidden;
+  box-shadow: var(--shadow-float);
+  background: var(--c-surface);
+}
+.maplibregl-ctrl-group .maplibregl-ctrl-zoom-in,
+.maplibregl-ctrl-group .maplibregl-ctrl-zoom-out {
+  width: 40px;
+  height: 40px;
+}
+.dark .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+  filter: invert(1);
+}
+.maplibregl-ctrl-group button + button {
+  border-top-color: var(--c-border);
+}
+
+/* Quem pede menos movimento: sem animações de entrada. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/* Créditos escritos nos mapas parados (capas): pequenos e discretos. */
+.maplibregl-ctrl-top-right .maplibregl-ctrl-attrib:not(.maplibregl-compact) {
+  font-size: 10px;
+  border-bottom-left-radius: 8px;
+}
+
+/* No seletor de local, os créditos ficam acima dos dois botões. */
+.map-above-picker-buttons .maplibregl-ctrl-bottom-right,
+.map-above-picker-buttons .maplibregl-ctrl-bottom-left {
+  bottom: calc(max(env(safe-area-inset-bottom), 12px) + 112px);
+}
+
+/* Créditos do mapa no tema escuro. */
+.dark .maplibregl-ctrl-attrib,
+.dark .maplibregl-ctrl-attrib.maplibregl-compact {
+  background-color: var(--c-surface);
+  color: var(--c-muted);
+}
+.dark .maplibregl-ctrl-attrib a {
+  color: var(--c-fg);
+}
+.dark .maplibregl-ctrl-attrib-button {
+  filter: invert(1);
+}
