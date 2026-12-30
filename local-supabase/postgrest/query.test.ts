@@ -21,6 +21,7 @@ const schema: Schema = {
   ],
   functions: new Map([
     ['is_admin', [{ name: 'is_admin', returnsSet: false, returnType: 'boolean', returnsComposite: false, args: [] }]],
+    ['details', [{ name: 'details', returnsSet: true, returnType: 'text', returnsComposite: true, args: [{ name: 'p_id', type: 'uuid' }] }]],
     [
       'save',
       [{ name: 'save', returnsSet: false, returnType: 'void', returnsComposite: false, args: [{ name: 'p_tags', type: 'text[]' }, { name: 'p_name', type: 'text' }] }],
@@ -100,6 +101,11 @@ describe('QueryBuilder', () => {
   it('insert e update só aceitam colunas que existem', () => {
     expect(error(() => new QueryBuilder(schema).insert('groups', [{ name: 'a', hack: 1 }], ['name', 'hack'], null))).toMatchObject({ code: '42703' });
     expect(error(() => new QueryBuilder(schema).update('groups', {}, [], null))).toMatchObject({ code: 'PGRST102' });
+  });
+
+  it('rpc de tabela (mesmo de uma coluna só) devolve objetos com os nomes das colunas', () => {
+    const { query } = new QueryBuilder(schema).rpc(schema.functions.get('details')!, { p_id: 'x' });
+    expect(query).toContain('from (select * from public."details"(');
   });
 
   it('rpc: sem argumentos não manda parâmetro; arrays viram arrays do Postgres', () => {

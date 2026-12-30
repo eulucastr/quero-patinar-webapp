@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, useRouter } from '@tanstack/react-router';
 import { calendar, eyeOffOutline, eyeOutline, location, logoGoogle, people } from 'ionicons/icons';
 import { useState, type FormEvent } from 'react';
 
@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { usePageTitle } from '@/components/ui/page';
 import { TextField } from '@/components/ui/text-field';
+import { isPublicPath } from '@/lib/access';
+import { clearReturnPath, peekReturnPath } from '@/lib/return-path';
 import { supabase } from '@/lib/supabase';
 
 export const Route = createFileRoute('/entrar')({ component: EntrarScreen });
@@ -59,12 +61,21 @@ function EntrarScreen() {
     // O navegador vai para o Google e volta para o app já com a sessão.
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: window.location.origin },
+      // Volta direto para o link que a pessoa tinha aberto (se houver).
+      options: { redirectTo: window.location.origin + (peekReturnPath() ?? '/') },
     });
     if (error) {
       setMessage({ text: 'Não foi possível entrar com o Google. Tente de novo.', isError: true });
       setSending(false);
     }
+  }
+
+  const router = useRouter();
+  function explore() {
+    // Só volta para páginas que visitantes veem (de uma página que pede login, voltaria para cá).
+    const back = peekReturnPath();
+    clearReturnPath();
+    router.history.push(back && isPublicPath(back.split(/[?#]/)[0]) ? back : '/');
   }
 
   const form = (
@@ -137,6 +148,13 @@ function EntrarScreen() {
           setMessage(null);
         }}
       />
+      {/* Dá para ver o app sem conta: volta para a página de onde a pessoa veio (ou o mapa). */}
+      <button
+        type="button"
+        onClick={explore}
+        className="self-center py-2 text-label font-medium text-muted underline underline-offset-2 hover:text-fg">
+        Explorar sem entrar
+      </button>
     </div>
   );
 
@@ -174,7 +192,7 @@ function EntrarScreen() {
 }
 
 const FEATURES = [
-  { icon: location, tone: 'bg-spot text-on-spot', title: 'Picos', text: 'Os melhores lugares para patinar, com fotos e modalidades.' },
+  { icon: location, tone: 'bg-spot text-on-spot', title: 'Lugares', text: 'Pistas, praças e orlas para patinar, com fotos e modalidades.' },
   { icon: people, tone: 'bg-group text-on-group', title: 'Grupos', text: 'Galeras da sua cidade, com ponto de encontro no mapa.' },
   { icon: calendar, tone: 'bg-event text-on-event', title: 'Rolês', text: 'Em breve: eventos para você dizer "eu vou".' },
 ];

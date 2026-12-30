@@ -1,6 +1,7 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useAuth } from '@/lib/auth';
+import type { PreparedImage } from '@/lib/image';
 import { CepError, cepDigits, formatCep, locateCep, lookupCep } from '@/lib/cep';
 import type { Point } from '@/lib/location';
 import {
@@ -8,11 +9,15 @@ import {
   fromSkateList,
   isAdult,
   parseBirthDate,
+  saveExtras,
   saveProfile,
   toSkateList,
   type Profile,
 } from '@/lib/profile';
+import { maskWhatsapp, parseWhatsapp } from '@/lib/people';
+import { removeImage, uploadImage } from '@/lib/storage';
 import { useUsernameAvailability } from '@/lib/use-username-availability';
+import { suggestUsername } from '@/lib/username';
 
 export type Step = 'voce' | 'local' | 'estilo' | 'extras';
 
@@ -35,9 +40,12 @@ function initialValues(profile: Profile | null, suggestedName: string) {
     modalities: profile?.modalities ?? [],
     level: profile?.level,
     bio: profile?.bio ?? '',
-    gender: profile?.gender ?? null,
-    showAge: profile?.show_age ?? false,
-    showGender: profile?.show_gender ?? false,
+    /** Foto nova escolhida agora (ainda não enviada). */
+    photo: null as PreparedImage | null,
+    /** Remover a foto que já existe. */
+    removePhoto: false,
+    whatsapp: profile?.whatsapp ? maskWhatsapp(profile.whatsapp.replace(/^55/, '')) : '',
+    showWhatsapp: profile?.show_whatsapp ?? false,
   };
 }
 
@@ -54,6 +62,30 @@ export function useProfileForm() {
   const [errors, setErrors] = useState<Errors>({});
   const [saving, setSaving] = useState(false);
   const usernameStatus = useUsernameAvailability(values.username, session?.user.id, profile?.username);
+  // No cadastro, o usuário acompanha o nome ("Júlia Rodas" → julia_rodas, ou julia_rodas2 se já existir)
+  // até a pessoa mexer nele: a partir daí, é dela (apagar tudo também conta).
+  const registering = !profile;
+  const [usernameEdited, setUsernameEdited] = useState(false);
+  const userId = session?.user.id;
+  const name = values.name;
+
+  useEffect(() => {
+    if (!registering || usernameEdited) return;
+    let active = true;
+    // Espera a pessoa parar de digitar o nome antes de consultar.
+    const timer = setTimeout(async () => {
+      const suggestion = name.trim() ? await suggestUsername(name, userId) : '';
+      // Sem sugestão por erro ou tudo em uso: deixa o campo como está, para a pessoa escrever.
+      if (!active || suggestion === null) return;
+      setValues((current) => ({ ...current, username: suggestion }));
+      setErrors((current) => ({ ...current, username: undefined }));
+    }, 400);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [name, registering, usernameEdited, userId]);
+
 
   const set = useCallback(<K extends keyof Values>(key: K, value: Values[K]) => {
     setValues((current) => ({ ...current, [key]: value }));
@@ -63,6 +95,15 @@ export function useProfileForm() {
       form: undefined,
     }));
   }, []);
+
+  /** A pessoa escreveu ou apagou o usuário: a sugestão pelo nome para de mudar o campo. */
+  const editUsername = useCallback(
+    (text: string) => {
+      setUsernameEdited(true);
+      set('username', text);
+    },
+    [set],
+  );
 
   // CEP → cidade (na hora) e ponto aproximado (em segundo plano, usado só para as distâncias).
   const [cepStatus, setCepStatus] = useState<CepStatus>(profile?.cep ? 'ok' : 'idle');
@@ -132,6 +173,11 @@ export function useProfileForm() {
       if (values.modalities.length === 0) found.modalities = 'Marque pelo menos uma.';
       if (!values.level) found.level = 'Escolha seu nível.';
     }
+    if (step === 'extras') {
+      const whatsapp = values.whatsapp.trim();
+      if (whatsapp && !parseWhatsapp(whatsapp)) found.whatsapp = 'Confira o número, com DDD: (21) 98765-4321.';
+      else if (values.showWhatsapp && !whatsapp) found.whatsapp = 'Escreva o número para mostrar no perfil.';
+    }
     return found;
   }
 
@@ -164,13 +210,28 @@ export function useProfileForm() {
         modalities: values.modalities,
         level: values.level,
         bio: values.bio.trim() || null,
-        gender: values.gender,
-        show_age: values.showAge,
-        show_gender: values.showGender,
+        // O app não pede mais o gênero: salvar limpa o que tiver ficado de antes (ninguém via, mesmo).
+        gender: null,
+        // Idade e gênero nunca aparecem no perfil (as colunas ficam por causa do app móvel antigo).
+        show_age: false,
+        show_gender: false,
         cep: cepDigits(values.cep),
         home_latitude: point?.latitude ?? null,
         home_longitude: point?.longitude ?? null,
       });
+
+      // Foto: a nova sobe primeiro; a antiga só sai depois de salvar (se algo falhar, nada se perde).
+      const userId = session!.user.id;
+      const oldPhoto = profile?.avatar_path ?? null;
+      let avatarPath = values.removePhoto ? null : oldPhoto;
+      if (values.photo) avatarPath = await uploadImage('avatars', userId, values.photo);
+      const whatsapp = parseWhatsapp(values.whatsapp);
+      await saveExtras(userId, {
+        avatar_path: avatarPath,
+        whatsapp,
+        show_whatsapp: !!whatsapp && values.showWhatsapp,
+      });
+      if (oldPhoto && avatarPath !== oldPhoto) await removeImage('avatars', oldPhoto);
       return 'ok';
     } catch (cause) {
       if ((cause as { code?: string }).code === '23505') {
@@ -195,6 +256,7 @@ export function useProfileForm() {
     save,
     saving,
     usernameStatus,
+    editUsername,
   };
 }
 

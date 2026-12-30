@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { confirmLocation, expect, openCreateMenu, signIn, test, toasts } from './fixtures';
+import { confirmLocation, expect, signIn, test, toasts } from './fixtures';
 
 /** Amanhã no fuso dos testes (America/Sao_Paulo), no formato do campo de data. */
 function tomorrow() {
@@ -20,9 +20,7 @@ async function fillEvent(page: Page, title: string, { start = '19:00', end = '' 
 test.describe('Eventos', () => {
   test('qualquer pessoa cria, edita e apaga um evento @smoke', async ({ page, member }) => {
     void member;
-    await page.goto('/');
-    await (await openCreateMenu(page)).getByRole('button', { name: 'Novo evento' }).click();
-    await expect(page).toHaveURL(/\/novo-evento$/);
+    await page.goto('/novo-evento');
 
     // Sem grupos para administrar, a escolha de grupo nem aparece.
     await expect(page.getByRole('radiogroup', { name: 'Evento de um grupo (opcional)' })).toHaveCount(0);
@@ -156,7 +154,7 @@ test.describe('Eventos', () => {
     void member;
     await context.setGeolocation({ latitude: -22.9335, longitude: -43.1745 });
     await page.goto('/');
-    const spot = page.getByRole('button', { name: 'Pico: Aterro do Flamengo' });
+    const spot = page.getByRole('button', { name: 'Lugar: Aterro do Flamengo' });
     const event = page.getByRole('button', { name: 'Evento: Treino de slalom no Aterro' });
     await expect(spot).toBeVisible();
 
@@ -191,5 +189,29 @@ test.describe('Eventos', () => {
     // Aprovar não gera aviso para quem criou.
     await authorPage.goto('/avisos');
     await expect(authorPage.getByRole('heading', { name: 'Nenhum aviso por enquanto' })).toBeVisible();
+  });
+
+  test('o local do evento aparece numa prévia do mapa, antes e depois de marcar', async ({ page, member }) => {
+    void member;
+    // Pelo caminho da aba Eventos (o mesmo formulário serve para grupos e lugares).
+    await page.goto('/eventos');
+    await page.getByRole('link', { name: 'Criar evento' }).first().click();
+    await expect(page).toHaveURL(/\/novo-evento$/);
+
+    // Antes: a região de quem cria, com o convite para escolher. Tocar na prévia abre o seletor.
+    const invite = page.getByText(/(Toque|Clique) para escolher no mapa/);
+    await expect(invite).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Marcar no mapa' })).toBeVisible();
+    await invite.click();
+    const picker = page.getByRole('dialog', { name: 'Onde é o encontro' });
+    await expect(picker).toBeVisible();
+    await picker.getByRole('button', { name: 'Confirmar local' }).click();
+
+    // Depois: o ponto marcado (o convite sai) e a linha oferece alterar.
+    await expect(picker).toBeHidden();
+    await expect(invite).toBeHidden();
+    await expect(page.getByRole('button', { name: /^Local marcado/ })).toContainText('Alterar');
+    await page.getByRole('button', { name: /^Local marcado/ }).click();
+    await expect(picker).toBeVisible();
   });
 });

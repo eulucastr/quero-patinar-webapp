@@ -60,7 +60,7 @@ export function AddressSearch({ onFound }: { onFound: (point: Point) => void }) 
 
   return (
     <div className="flex flex-col gap-2">
-      {/* Sem <form>: o seletor fica dentro do formulário do pico/grupo/evento, e Enter não pode enviá-lo. */}
+      {/* Sem <form>: o seletor fica dentro do formulário do lugar/grupo/evento, e Enter não pode enviá-lo. */}
       <div role="search" aria-label="Buscar endereço">
         <TextField
           label="Endereço ou CEP"

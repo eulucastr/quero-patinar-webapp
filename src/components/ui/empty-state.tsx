@@ -4,6 +4,7 @@ import { Icon } from '@/components/ui/icon';
 
 const TONES = {
   accent: 'bg-accent text-on-accent',
+  spot: 'bg-spot text-on-spot',
   group: 'bg-group text-on-group',
   event: 'bg-event text-on-event',
 } as const;

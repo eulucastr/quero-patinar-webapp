@@ -1,8 +1,9 @@
-import { queryOptions, useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useAuth } from '@/lib/auth';
 import { locateCep, lookupCep } from '@/lib/cep';
-import { getPosition, LocationError, locationPermission, type LocationProblem, type Point } from '@/lib/location';
+import { LocationError, locationPermission, type LocationProblem, type Point } from '@/lib/location';
+import { requestPosition } from '@/lib/location-consent';
 
 // De onde medir as distâncias: sempre a localização atual; se a pessoa não permitir (ou o aparelho
 // não conseguir), o ponto do CEP do perfil. A posição atual fica só na tela, nunca vai ao servidor.
@@ -22,7 +23,8 @@ const gpsQuery = queryOptions({
   queryFn: async () => {
     // Bloqueada: não adianta pedir de novo (o navegador nem mostra o pedido).
     if ((await locationPermission()) === 'denied') throw new LocationError('denied');
-    return getPosition();
+    // Antes do pedido do navegador, a explicação do app (uma vez; "Agora não" fica guardado).
+    return requestPosition('auto');
   },
   retry: false,
   staleTime: 5 * 60 * 1000,
@@ -49,7 +51,14 @@ export function useReference(): Reference & { retryGps: () => void } {
     ...cepPointQuery(profile?.cep ?? ''),
     enabled: !saved && !!profile?.cep,
   });
-  const retryGps = () => void gps.refetch();
+  const queryClient = useQueryClient();
+  // A pessoa pediu ("Usar minha localização", "Tentar de novo"): aí a explicação aparece mesmo depois de um
+  // "Agora não".
+  const retryGps = () =>
+    void requestPosition('user').then(
+      (point) => queryClient.setQueryData(gpsQuery.queryKey, point),
+      () => gps.refetch(),
+    );
 
   if (gps.data) return { point: gps.data, source: 'gps', retryGps };
   const status = gps.error ? (gps.error instanceof LocationError ? gps.error.problem : 'failed') : 'locating';

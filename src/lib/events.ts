@@ -1,5 +1,6 @@
+import { PERSON_FIELDS, type Person } from '@/lib/people';
 import type { Profile } from '@/lib/profile';
-import type { ReviewStatus } from '@/lib/review';
+import { visibleFilter, type ReviewStatus } from '@/lib/review';
 import { supabase } from '@/lib/supabase';
 
 export type EventGroup = { id: string; name: string; logo_path: string | null };
@@ -36,7 +37,7 @@ export type EventInput = {
   group_id: string | null;
 };
 
-export type Attendee = { id: string; username: string; name: string };
+export type Attendee = Person;
 
 // Dica de chave nos embeds: no Supabase, eventos e perfis também se ligam pela tabela de presenças.
 const EVENT_FIELDS =
@@ -49,13 +50,21 @@ function toEvent({ event_attendees, ...event }: Row): AppEvent {
   return { ...event, attendeeCount: total?.count ?? 0 };
 }
 
+/** Eventos pelos ids (os de uma pessoa, no perfil dela), do mais recente para o mais antigo. */
+export async function fetchEventsByIds(ids: string[]) {
+  if (ids.length === 0) return [];
+  const { data, error } = await supabase.from('events').select(EVENT_FIELDS).in('id', ids).order('starts_at', { ascending: false });
+  if (error) throw error;
+  return (data as unknown as Row[]).map(toEvent);
+}
+
 /** Eventos que ainda não acabaram, do mais próximo ao mais distante. Os recusados só aparecem para quem criou. */
-export async function fetchUpcomingEvents(userId: string, groupId?: string) {
+export async function fetchUpcomingEvents(userId: string | null, groupId?: string) {
   let query = supabase
     .from('events')
     .select(EVENT_FIELDS)
     .gte('ends_at', new Date().toISOString())
-    .or(`status.neq.rejected,created_by.eq.${userId}`)
+    .or(visibleFilter(userId))
     .order('starts_at')
     .limit(200);
   if (groupId) query = query.eq('group_id', groupId);
@@ -65,7 +74,9 @@ export async function fetchUpcomingEvents(userId: string, groupId?: string) {
 }
 
 /** Ids dos eventos em que a pessoa disse "Eu vou". */
-export async function fetchMyAttendance(userId: string) {
+export async function fetchMyAttendance(userId: string | null) {
+  // Visitante não vai a nada (ainda).
+  if (!userId) return new Set<string>();
   const { data, error } = await supabase.from('event_attendees').select('event_id').eq('user_id', userId);
   if (error) throw error;
   return new Set(data.map((row) => row.event_id as string));
@@ -74,7 +85,7 @@ export async function fetchMyAttendance(userId: string) {
 export async function fetchEvent(id: string) {
   const [event, attendees] = await Promise.all([
     supabase.from('events').select(EVENT_FIELDS).eq('id', id).maybeSingle(),
-    supabase.from('event_attendees').select('profiles(id, username, name)').eq('event_id', id).order('created_at'),
+    supabase.from('event_attendees').select(`profiles(${PERSON_FIELDS})`).eq('event_id', id).order('created_at'),
   ]);
   if (event.error) throw event.error;
   if (attendees.error) throw attendees.error;

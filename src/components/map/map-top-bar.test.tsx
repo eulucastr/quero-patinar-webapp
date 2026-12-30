@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { render } from 'vitest-browser-react';
+
+import { renderWithQuery } from '@/test/render-with-query';
 
 import { MapTopBar, type Filter, type SearchItem } from './map-top-bar';
 
@@ -12,8 +13,8 @@ const ITEMS: SearchItem[] = [
 
 async function setup(filter: Filter = { kind: 'all', modality: null }, locating = false) {
   const props = { filter, items: ITEMS, locating, onFilter: vi.fn(), onPick: vi.fn(), onLocate: vi.fn() };
-  const screen = await render(<MapTopBar {...props} />);
-  return { screen, props, search: screen.getByRole('combobox', { name: 'Buscar picos, grupos e eventos' }) };
+  const screen = await renderWithQuery(<MapTopBar {...props} />);
+  return { screen, props, search: screen.getByRole('combobox', { name: 'Buscar lugares, grupos e eventos' }) };
 }
 
 describe('MapTopBar', () => {
@@ -56,7 +57,7 @@ describe('MapTopBar', () => {
     await expect.element(screen.getByText('Nada encontrado com “skate park de marte”.')).toBeVisible();
   });
 
-  it('modalidade filtra picos e eventos; "Todas" mostra tudo', async () => {
+  it('modalidade filtra lugares e eventos; "Todas" mostra tudo', async () => {
     const { screen, props } = await setup();
     const trigger = screen.getByRole('button', { name: 'Filtrar por modalidade' });
     await trigger.click();
@@ -71,7 +72,7 @@ describe('MapTopBar', () => {
     const { screen, props } = await setup({ kind: 'group', modality: null });
     await expect.element(screen.getByRole('button', { name: 'Grupos' })).toHaveAttribute('aria-pressed', 'true');
     await expect.element(screen.getByRole('button', { name: 'Tudo' })).toHaveAttribute('aria-pressed', 'false');
-    await screen.getByRole('button', { name: 'Picos' }).click();
+    await screen.getByRole('button', { name: 'Lugares' }).click();
     expect(props.onFilter).toHaveBeenCalledWith({ kind: 'spot', modality: null });
   });
 

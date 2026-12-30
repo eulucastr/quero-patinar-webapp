@@ -1,4 +1,4 @@
-import { useId, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react';
+import { useId, type InputHTMLAttributes, type ReactNode, type Ref, type TextareaHTMLAttributes } from 'react';
 
 // 16px no celular: com menos que isso o Safari do iPhone dá zoom na página ao tocar no campo.
 const FIELD =
@@ -11,9 +11,10 @@ type Common = {
   trailing?: ReactNode;
 };
 
+// `ref` vai direto para o campo (no React 19, ref é uma prop comum).
 type Props =
-  | (Common & { multiline?: false } & InputHTMLAttributes<HTMLInputElement>)
-  | (Common & { multiline: true } & TextareaHTMLAttributes<HTMLTextAreaElement>);
+  | (Common & { multiline?: false; ref?: Ref<HTMLInputElement> } & InputHTMLAttributes<HTMLInputElement>)
+  | (Common & { multiline: true; ref?: Ref<HTMLTextAreaElement> } & TextareaHTMLAttributes<HTMLTextAreaElement>);
 
 export function TextField({ label, error, multiline, trailing, className = '', ...props }: Props) {
   const id = useId();
@@ -21,7 +22,8 @@ export function TextField({ label, error, multiline, trailing, className = '', .
   const described = error ? `${id}-error` : undefined;
 
   return (
-    <div className="flex flex-col gap-1">
+    // 8px entre o rótulo e o campo (com menos, o rótulo encosta, principalmente nos campos com borda).
+    <div className="flex flex-col gap-2">
       <label htmlFor={id} className="text-label">
         {label}
       </label>

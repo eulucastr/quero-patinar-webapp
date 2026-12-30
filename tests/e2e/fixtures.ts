@@ -6,6 +6,7 @@ import { test as base, expect, type BrowserContext, type Page } from '@playwrigh
 import { createClient, type Session } from '@supabase/supabase-js';
 import postgres from 'postgres';
 
+import { createTipKey } from '../../src/lib/create-tip';
 import { E2E_API } from '../../playwright.config';
 
 const KEY = 'sb_publishable_local_dev';
@@ -74,6 +75,8 @@ async function signIn(page: Page, user: TestUser) {
     'sb-localhost-auth-token',
     JSON.stringify(user.session),
   ] as const);
+  // A dica de criar no mapa já vista: ela fica sobre o mapa e cobriria pinos. Quem testa a dica apaga isto.
+  await page.addInitScript((key) => localStorage.setItem(key, '1'), createTipKey(user.id));
 }
 
 type Fixtures = {
@@ -183,18 +186,82 @@ export async function denyLocation(context: BrowserContext) {
   });
 }
 
+/**
+ * Navegador que ainda não perguntou sobre a localização (o Playwright não tem esse estado: sem permissão, ele
+ * responde "bloqueada"). O pedido do navegador é respondido com "permitir", em Copacabana.
+ * `browserAsks(page)`: quantas vezes o navegador pediu (para conferir que o app explica antes).
+ */
+export async function locationNotAskedYet(context: BrowserContext) {
+  await context.addInitScript(() => {
+    const win = window as unknown as { locationAsks: number };
+    win.locationAsks = 0;
+    let state: PermissionState = 'prompt';
+    const query = navigator.permissions.query.bind(navigator.permissions);
+    navigator.permissions.query = (descriptor) =>
+      descriptor.name === 'geolocation' ? Promise.resolve({ state } as PermissionStatus) : query(descriptor);
+    navigator.geolocation.getCurrentPosition = (success) => {
+      win.locationAsks += 1;
+      state = 'granted';
+      success({ coords: { latitude: -22.9711, longitude: -43.1822 } } as GeolocationPosition);
+    };
+  });
+}
+
+export function browserAsks(page: Page) {
+  return page.evaluate(() => (window as unknown as { locationAsks: number }).locationAsks);
+}
+
 /** Vai para uma seção pela navegação principal (barra de baixo no celular, lateral no computador). */
 export async function goToSection(
   page: Page,
-  name: 'Mapa' | 'Comunidade' | 'Eventos' | 'Avisos' | 'Moderação' | 'Perfil',
+  name: 'Mapa' | 'Lugares' | 'Comunidade' | 'Eventos' | 'Avisos' | 'Moderação' | 'Perfil',
 ) {
   await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name }).click();
 }
 
-/** Abre "O que vamos criar?" pelo + (celular) ou por Criar (computador). */
-export async function openCreateMenu(page: Page) {
-  await page.getByRole('button', { name: /^(Adicionar|Criar)$/ }).click();
-  return page.getByRole('dialog', { name: 'O que vamos criar?' });
+/** Um ponto longe de todo o conteúdo dos testes, para segurar no mapa sem acertar um pino. */
+export const EMPTY_POINT = { latitude: -22.82, longitude: -43.62 };
+
+/**
+ * Segura o dedo no mapa até abrir "O que vamos criar?". `y`: altura do toque, de 0 (topo) a 1 (base).
+ * O toque é simulado com eventos de ponteiro (funciona em todos os navegadores dos testes); o toque de
+ * verdade, pelo Chromium, está em map.spec.
+ */
+export async function touchHoldOnMap(page: Page, y = 0.5) {
+  const map = page.getByRole('region', { name: 'Mapa' });
+  const dialog = page.getByRole('dialog', { name: 'O que vamos criar?' });
+  const touch = (type: string) =>
+    map.evaluate(
+      (canvas, [type, y]) => {
+        const rect = canvas.getBoundingClientRect();
+        const init = { pointerType: 'touch', pointerId: 7, isPrimary: true, bubbles: true };
+        const at = { clientX: rect.left + rect.width / 2, clientY: rect.top + rect.height * y };
+        canvas.dispatchEvent(new PointerEvent(type, { ...init, ...at }));
+      },
+      [type, y] as const,
+    );
+  // O mapa só responde depois de carregar: se ainda não respondeu, segura de novo.
+  await expect(async () => {
+    await touch('pointerdown');
+    try {
+      await expect(dialog).toBeVisible({ timeout: 1500 });
+    } finally {
+      await touch('pointerup');
+    }
+  }).toPass();
+  return dialog;
+}
+
+/** Botão direito no meio do mapa (computador) até abrir "O que vamos criar?". */
+export async function rightClickOnMap(page: Page) {
+  const map = page.getByRole('region', { name: 'Mapa' });
+  const dialog = page.getByRole('dialog', { name: 'O que vamos criar?' });
+  await expect(async () => {
+    const box = (await map.boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2, { button: 'right' });
+    await expect(dialog).toBeVisible({ timeout: 1500 });
+  }).toPass();
+  return dialog;
 }
 
 /** A área dos avisos (toasts), anunciada por leitores de tela. */
@@ -204,7 +271,7 @@ export function toasts(page: Page) {
 
 /** Busca no mapa e abre o item pelo resultado. */
 export async function openOnMap(page: Page, name: string) {
-  await page.getByRole('combobox', { name: 'Buscar picos, grupos e eventos' }).fill(name);
+  await page.getByRole('combobox', { name: 'Buscar lugares, grupos e eventos' }).fill(name);
   await page.getByRole('option', { name: new RegExp(name) }).click();
   return page.getByRole('region', { name });
 }
@@ -214,6 +281,14 @@ export async function confirmLocation(page: Page) {
   await page.getByRole('button', { name: /Marcar no mapa|Local marcado/ }).click();
   await page.getByRole('button', { name: 'Confirmar local' }).click();
   await expect(page.getByText('Local marcado')).toBeVisible();
+}
+
+/** Escolhe uma imagem no campo de foto/logo e confirma o recorte (quadrado, como veio: centralizado). */
+export async function pickImage(page: Page, image = testImage()) {
+  await page.locator('input[type=file]').setInputFiles(image);
+  const cropper = page.getByRole('dialog', { name: /Foto|Logo/ });
+  await cropper.getByRole('button', { name: 'Usar foto' }).click();
+  await expect(cropper).toBeHidden();
 }
 
 /** PNG válido (com CRC de verdade), gerado na hora: um degradê colorido de 160x120. */
@@ -269,4 +344,14 @@ export async function accessibilityViolations(page: Page) {
     help: violation.help,
     nodes: violation.nodes.map((node) => node.target.join(' ')).slice(0, 5),
   }));
+}
+
+/** O carrossel de grupos, eventos e lugares do perfil aberto. */
+export function profileActivity(page: Page) {
+  return page.getByRole('region', { name: /grupos, eventos e lugares/i });
+}
+
+/** A aba de um tipo no perfil, com a contagem: "Lugares (3)" (e não o link da aba do app com o mesmo nome). */
+export function profileStat(page: Page, label: 'Grupos' | 'Eventos' | 'Lugares') {
+  return profileActivity(page).getByRole('tab', { name: new RegExp(`^${label} \\(\\d+\\)$`) });
 }

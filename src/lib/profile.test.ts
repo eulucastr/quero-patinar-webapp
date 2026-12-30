@@ -5,7 +5,7 @@ import {
   fromSkateList,
   isAdult,
   labelFor,
-  MODALITIES,
+  LEVELS,
   parseBirthDate,
   skatesLabel,
   toSkateList,
@@ -65,7 +65,7 @@ describe('patins', () => {
 
   it('escreve os rótulos em português', () => {
     expect(skatesLabel('ambos')).toBe('Inline e Quad');
-    expect(labelFor(MODALITIES, 'danca')).toBe('Dança');
-    expect(labelFor(MODALITIES, 'desconhecida')).toBe('desconhecida');
+    expect(labelFor(LEVELS, 'avancado')).toBe('Avançado');
+    expect(labelFor(LEVELS, 'desconhecido')).toBe('desconhecido');
   });
 });

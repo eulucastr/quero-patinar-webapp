@@ -28,6 +28,7 @@ function EditarGrupoScreen() {
         <>
           <GroupForm
             userId={userId}
+            ownerId={group.created_by ?? userId}
             initial={group}
             submitLabel="Salvar"
             onSubmit={async (input) => {

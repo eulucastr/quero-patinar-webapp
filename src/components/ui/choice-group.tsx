@@ -10,7 +10,7 @@ type Props<T extends string> = {
 export function ChoiceGroup<T extends string>({ label, options, selected, onChange, multiple = false, error }: Props<T>) {
   return (
     <fieldset className="flex flex-col gap-1">
-      <legend className="mb-1 text-label">{label}</legend>
+      <legend className="mb-2 text-label">{label}</legend>
       <div role={multiple ? 'group' : 'radiogroup'} aria-label={label} className="flex flex-wrap gap-2">
         {options.map((option) => {
           const checked = selected.includes(option.value);

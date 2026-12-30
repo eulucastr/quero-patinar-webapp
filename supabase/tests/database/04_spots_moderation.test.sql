@@ -1,4 +1,4 @@
--- Picos e moderação: status controlado pelo banco e só admin decide.
+-- Lugares e moderação: status controlado pelo banco e só admin decide.
 begin;
 create extension if not exists pgtap;
 select plan(13);
@@ -47,20 +47,21 @@ insert into public.profiles (id, username, name, city, skates, modalities, level
 select pg_temp.login(:'ana');
 select lives_ok(
   $$ insert into public.spots (name, latitude, longitude, modalities) values ('Pista da Ana', -22.9, -43.2, '{street}') $$,
-  'qualquer pessoa cria um pico'
+  'qualquer pessoa cria um lugar'
 );
 select results_eq(
   $$ select status, created_by from public.spots where name = 'Pista da Ana' $$,
   $$ values ('pending'::text, 'a0000000-0000-4000-8000-000000000001'::uuid) $$,
-  'pico nasce pendente, em nome de quem criou'
+  'lugar nasce pendente, em nome de quem criou'
 );
 select throws_ok(
   $$ insert into public.spots (name, latitude, longitude, modalities, status) values ('Aprovado', -22.9, -43.2, '{street}', 'approved') $$,
   '42501', null, 'o app não escolhe o status'
 );
-select throws_ok(
+-- Modalidades são opcionais nos lugares (desde 20270109000000_lugares_sem_modalidade.sql).
+select lives_ok(
   $$ insert into public.spots (name, latitude, longitude, modalities) values ('Sem modalidade', -22.9, -43.2, '{}') $$,
-  '23514', null, 'pico precisa de pelo menos uma modalidade'
+  'lugar pode não ter modalidade'
 );
 select throws_ok(
   $$ insert into public.spots (name, latitude, longitude, modalities) values ('Fora do mapa', 95, -43.2, '{street}') $$,
@@ -86,14 +87,14 @@ select throws_ok(
 select public.set_review_status('spot', (select id from public.spots where name = 'Pista da Ana'), 'rejected');
 
 select pg_temp.login(:'bruno');
-select is_empty($$ select 1 from public.spots where name = 'Pista da Ana' $$, 'pico recusado some para as outras pessoas');
+select is_empty($$ select 1 from public.spots where name = 'Pista da Ana' $$, 'lugar recusado some para as outras pessoas');
 select pg_temp.login(:'ana');
-select isnt_empty($$ select 1 from public.spots where name = 'Pista da Ana' $$, 'quem criou ainda vê o pico recusado');
+select isnt_empty($$ select 1 from public.spots where name = 'Pista da Ana' $$, 'quem criou ainda vê o lugar recusado');
 select pg_temp.login(:'admin');
 select isnt_empty($$ select 1 from public.spots where name = 'Pista da Ana' $$, 'admin vê os recusados (para poder restaurar)');
 
-insert into public.spots (name, latitude, longitude, modalities) values ('Pico Oficial', -23.5, -46.6, '{park}');
-select results_eq($$ select status from public.spots where name = 'Pico Oficial' $$, array['approved'], 'pico do admin nasce aprovado');
+insert into public.spots (name, latitude, longitude, modalities) values ('Lugar Oficial', -23.5, -46.6, '{park}');
+select results_eq($$ select status from public.spots where name = 'Lugar Oficial' $$, array['approved'], 'lugar do admin nasce aprovado');
 
 select * from finish();
 rollback;

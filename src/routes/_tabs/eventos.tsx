@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
-import { createFileRoute, Link } from '@tanstack/react-router';
+import { createFileRoute } from '@tanstack/react-router';
 import { add, calendar } from 'ionicons/icons';
 import { useState } from 'react';
 
 import { DistanceFilter } from '@/components/distance';
 import { EventCard } from '@/components/event/event-card';
+import { GatedLink } from '@/components/gated-link';
 import { ReferenceNote } from '@/components/reference-note';
 import { Button, buttonClass } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
@@ -25,10 +26,13 @@ export const Route = createFileRoute('/_tabs/eventos')({
 
 function CreateEventLink({ className = '' }: { className?: string }) {
   return (
-    <Link to="/novo-evento" className={buttonClass('event', className)}>
+    <GatedLink
+      to="/novo-evento"
+      className={buttonClass('event', className)}
+      reason="Para criar um evento, entre na sua conta.">
       <Icon icon={add} className="size-[18px]" />
       Criar evento
-    </Link>
+    </GatedLink>
   );
 }
 
@@ -43,7 +47,8 @@ function byDay<T extends { event: AppEvent }>(items: T[]) {
 }
 
 function EventosScreen() {
-  const userId = useAuth().session!.user.id;
+  // null para visitantes: veem os próximos eventos (sem "Eu vou").
+  const userId = useAuth().session?.user.id ?? null;
   const [onlyMine, setOnlyMine] = useState(false);
   const [radius, setRadius] = useState<Radius>(null);
   const reference = useReference();
@@ -62,10 +67,12 @@ function EventosScreen() {
         <CreateEventLink />
       </div>
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <div role="group" aria-label="Mostrar" className="flex gap-2">
-          <Chip label="Próximos" tone="event" selected={!onlyMine} onClick={() => setOnlyMine(false)} />
-          <Chip label="Eu vou" tone="event" selected={onlyMine} onClick={() => setOnlyMine(true)} />
-        </div>
+        {userId && (
+          <div role="group" aria-label="Mostrar" className="flex gap-2">
+            <Chip label="Próximos" tone="event" selected={!onlyMine} onClick={() => setOnlyMine(false)} />
+            <Chip label="Eu vou" tone="event" selected={onlyMine} onClick={() => setOnlyMine(true)} />
+          </div>
+        )}
         <DistanceFilter value={radius} onChange={setRadius} tone="event" disabled={!reference.point} />
       </div>
       <div className="mb-4">

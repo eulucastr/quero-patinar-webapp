@@ -7,13 +7,16 @@ import { fetchGroup, fetchMapGroups, fetchMyGroups } from '@/lib/groups';
 import { RIO_DE_JANEIRO, type View } from '@/lib/location';
 import { queryClient } from '@/lib/query';
 import { fetchReviewDetail, fetchReviewItems, type ReviewKind, type ReviewStatus } from '@/lib/review';
-import { fetchMapSpots, fetchSpot } from '@/lib/spots';
+import { DEFAULT_MODALITIES, fetchModalities } from '@/lib/modalities';
+import { fetchActivity, fetchPublicProfile, fetchSpotFans } from '@/lib/people';
+import { fetchSpotAttributes } from '@/lib/spot-attributes';
+import { fetchFavoriteSpotIds, fetchMapSpots, fetchSpot } from '@/lib/spots';
 import { fetchTeam } from '@/lib/team';
 import { fetchProfileStats } from '@/lib/stats';
 
 // Consultas do app, com as chaves do cache. Depois de salvar algo, `refreshAll` atualiza tudo.
 
-export const mapDataQuery = (userId: string) =>
+export const mapDataQuery = (userId: string | null) =>
   queryOptions({
     queryKey: ['map', userId],
     queryFn: async () => {
@@ -26,20 +29,66 @@ export const mapDataQuery = (userId: string) =>
     },
   });
 
-export const myGroupsQuery = (userId: string) =>
+export const myGroupsQuery = (userId: string | null) =>
   queryOptions({
     queryKey: ['my-groups', userId],
     queryFn: () => fetchMyGroups(userId),
   });
 
 /** Todos os grupos com local (para achar grupos perto na Comunidade). */
-export const allGroupsQuery = (userId: string) =>
+export const allGroupsQuery = (userId: string | null) =>
   queryOptions({
     queryKey: ['groups-all', userId],
     queryFn: () => fetchMapGroups(userId),
   });
 
 export const spotQuery = (id: string) => queryOptions({ queryKey: ['spot', id], queryFn: () => fetchSpot(id) });
+
+/** Todos os lugares que a pessoa vê (a aba Lugares). Os recusados só para quem criou. */
+export const spotsQuery = (userId: string | null) =>
+  queryOptions({
+    queryKey: ['spots', userId],
+    queryFn: () => fetchMapSpots(userId),
+  });
+
+/** Lugares favoritos de quem está logado (ids). */
+export const favoriteSpotsQuery = (userId: string | null) =>
+  queryOptions({
+    queryKey: ['spot-favorites', userId],
+    queryFn: () => fetchFavoriteSpotIds(userId),
+  });
+
+/**
+ * A lista de modalidades. Começa com a de sempre (nada de tela esperando) e busca a do banco logo em seguida;
+ * depois, de 10 em 10 minutos, ou na hora depois que a superadmin edita (refreshAll).
+ */
+/** Os atributos dos lugares (mudam pouco: valem por 10 minutos; editar chama refreshAll). */
+export const spotAttributesQuery = () =>
+  queryOptions({ queryKey: ['spot-attributes'], queryFn: fetchSpotAttributes, staleTime: 10 * 60 * 1000 });
+
+export const modalitiesQuery = () =>
+  queryOptions({
+    queryKey: ['modalities'],
+    queryFn: fetchModalities,
+    initialData: DEFAULT_MODALITIES,
+    initialDataUpdatedAt: 0,
+    staleTime: 10 * 60 * 1000,
+  });
+
+/** O perfil de alguém, pelo @usuário (o link que se compartilha). */
+export const publicProfileQuery = (username: string, signedIn: boolean) =>
+  queryOptions({
+    queryKey: ['person', 'profile', username, signedIn],
+    queryFn: () => fetchPublicProfile(username, signedIn),
+  });
+
+/** Grupos, lugares e eventos de uma pessoa. */
+export const activityQuery = (userId: string) =>
+  queryOptions({ queryKey: ['person', 'activity', userId], queryFn: () => fetchActivity(userId) });
+
+/** Quem favoritou um lugar. */
+export const spotFansQuery = (spotId: string) =>
+  queryOptions({ queryKey: ['spot-fans', spotId], queryFn: () => fetchSpotFans(spotId) });
 
 /** Equipe da moderação (só superadmin). */
 export const teamQuery = () => queryOptions({ queryKey: ['team'], queryFn: fetchTeam });
@@ -65,7 +114,7 @@ export const reviewDetailQuery = (kind: ReviewKind, id: string) =>
   });
 
 /** Próximos eventos (todos ou de um grupo). */
-export const upcomingEventsQuery = (userId: string, groupId?: string) =>
+export const upcomingEventsQuery = (userId: string | null, groupId?: string) =>
   queryOptions({
     queryKey: ['events', userId, groupId ?? 'all'],
     queryFn: () => fetchUpcomingEvents(userId, groupId),
@@ -74,7 +123,7 @@ export const upcomingEventsQuery = (userId: string, groupId?: string) =>
 export const eventQuery = (id: string) => queryOptions({ queryKey: ['event', id], queryFn: () => fetchEvent(id) });
 
 /** Eventos em que a pessoa disse "Eu vou". */
-export const myAttendanceQuery = (userId: string) =>
+export const myAttendanceQuery = (userId: string | null) =>
   queryOptions({
     queryKey: ['attendance', userId],
     queryFn: () => fetchMyAttendance(userId),
@@ -87,21 +136,21 @@ export const groupsIAdminQuery = (userId: string) =>
     queryFn: () => fetchGroupsIAdmin(userId),
   });
 
-// Avisos: sem tempo real, o app confere a cada minuto e sempre que a pessoa volta para a aba.
-const EVERY_MINUTE = 60_000;
-
+// Avisos: sem tempo real e sem conferir de tempos em tempos (economiza pedidos). A contagem de novos é buscada ao
+// abrir o app, ao trocar de aba (no app: ver AppNav) e ao voltar para a aba do navegador; a lista, ao abrir Avisos.
 export const notificationsQuery = (userId: string) =>
   queryOptions({
     queryKey: ['notifications', userId],
     queryFn: () => fetchNotifications(userId),
-    refetchInterval: EVERY_MINUTE,
+    staleTime: 0,
+    refetchOnWindowFocus: false,
   });
 
 export const unreadCountQuery = (userId: string) =>
   queryOptions({
     queryKey: ['notifications-unread', userId],
     queryFn: () => fetchUnreadCount(userId),
-    refetchInterval: EVERY_MINUTE,
+    staleTime: 0,
   });
 
 export const notificationSettingsQuery = (userId: string) =>

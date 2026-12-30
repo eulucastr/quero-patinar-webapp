@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { chevronForward, peopleCircleOutline } from 'ionicons/icons';
+import { chevronForward, listOutline, optionsOutline, peopleCircleOutline } from 'ionicons/icons';
 import { useState } from 'react';
 
 import { Button, buttonClass } from '@/components/ui/button';
@@ -8,6 +8,7 @@ import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
 import { Icon } from '@/components/ui/icon';
 import { TabPage } from '@/components/ui/page';
+import { StoredImage } from '@/components/ui/stored-image';
 import { CardListSkeleton } from '@/components/ui/skeleton';
 import { Tag } from '@/components/ui/tag';
 import { useToast } from '@/components/ui/toasts';
@@ -15,7 +16,7 @@ import { useAuth } from '@/lib/auth';
 import { KIND } from '@/lib/kinds';
 import { refreshAll, reviewItemsQuery } from '@/lib/queries';
 import { setReviewStatus, type ReviewItem, type ReviewStatus } from '@/lib/review';
-import { imageUrl } from '@/lib/storage';
+import { imageSources } from '@/lib/storage';
 
 export const Route = createFileRoute('/_tabs/moderacao')({
   component: ModeracaoScreen,
@@ -27,13 +28,27 @@ const STATUSES = [
   { value: 'rejected', label: 'Recusados' },
 ] as const;
 
-/** Superadmin gerencia a equipe da moderação. */
-function TeamLink() {
+/** A moderação edita os atributos dos lugares; superadmin também a equipe e a lista de modalidades do app. */
+function ManagementLinks({ superadmin }: { superadmin: boolean }) {
   return (
-    <Link to="/equipe" className={buttonClass('accent', '', 'sm')}>
-      <Icon icon={peopleCircleOutline} className="size-[18px]" />
-      Equipe
-    </Link>
+    <span className="flex flex-wrap gap-2">
+      {superadmin && (
+        <>
+          <Link to="/equipe" className={buttonClass('accent', '', 'sm')}>
+            <Icon icon={peopleCircleOutline} className="size-[18px]" />
+            Equipe
+          </Link>
+          <Link to="/modalidades" className={buttonClass('accent', '', 'sm')}>
+            <Icon icon={listOutline} className="size-[18px]" />
+            Modalidades
+          </Link>
+        </>
+      )}
+      <Link to="/atributos" className={buttonClass('accent', '', 'sm')}>
+        <Icon icon={optionsOutline} className="size-[18px]" />
+        Atributos dos lugares
+      </Link>
+    </span>
   );
 }
 
@@ -69,7 +84,7 @@ function ModeracaoScreen() {
   }
 
   return (
-    <TabPage title="Moderação" width="wide" actions={isSuperadmin && <TeamLink />}>
+    <TabPage title="Moderação" width="wide" actions={<ManagementLinks superadmin={isSuperadmin} />}>
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <div role="group" aria-label="Situação" className="flex flex-wrap gap-2">
           {STATUSES.map(({ value, label }) => (
@@ -77,11 +92,9 @@ function ModeracaoScreen() {
           ))}
         </div>
         {/* No computador o link fica ao lado do título. */}
-        {isSuperadmin && (
-          <span className="lg:hidden">
-            <TeamLink />
-          </span>
-        )}
+        <span className="lg:hidden">
+          <ManagementLinks superadmin={isSuperadmin} />
+        </span>
       </div>
 
       {isError ? (
@@ -98,7 +111,7 @@ function ModeracaoScreen() {
       ) : (
         <ul className="grid gap-4 xl:grid-cols-2">
           {data.map((item) => {
-            const image = imageUrl(item.kind === 'group' ? 'group-logos' : 'spot-photos', item.imagePath);
+            const image = imageSources(item.kind === 'group' ? 'group-logos' : 'spot-photos', item.imagePath);
             return (
               <li key={item.id}>
                 <Card className="h-full">
@@ -108,9 +121,9 @@ function ModeracaoScreen() {
                     aria-description="Ver detalhes"
                     className="-m-2 flex items-center gap-4 rounded-md p-2 transition-colors hover:bg-accent/60">
                     {image ? (
-                      <img src={image} alt="" className="h-24 w-[72px] shrink-0 rounded-full object-cover" />
+                      <StoredImage src={image} alt="" className="size-20 shrink-0 rounded-md" />
                     ) : (
-                      <span className="h-24 w-[72px] shrink-0 rounded-full bg-accent" />
+                      <span className="size-20 shrink-0 rounded-md bg-accent" />
                     )}
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
                       <Tag tone={item.kind} icon={KIND[item.kind].icon} label={KIND[item.kind].label} />

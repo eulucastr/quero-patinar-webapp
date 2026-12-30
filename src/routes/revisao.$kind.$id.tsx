@@ -14,16 +14,18 @@ import { Chip } from '@/components/ui/chip';
 import { useToast } from '@/components/ui/toasts';
 import { StackPage, useGoBack } from '@/components/ui/page';
 import { LoadingArea } from '@/components/ui/spinner';
+import { ViewableImage } from '@/components/ui/stored-image';
 import { Tag } from '@/components/ui/tag';
 import { longDayLabel, timeRange } from '@/lib/dates';
 import { deleteEvent } from '@/lib/events';
 import { deleteGroup } from '@/lib/groups';
 import { KIND } from '@/lib/kinds';
-import { labelFor, MODALITIES } from '@/lib/profile';
-import { refreshAll, reviewDetailQuery } from '@/lib/queries';
+import { refreshAll, reviewDetailQuery, spotAttributesQuery } from '@/lib/queries';
 import { setReviewStatus, STATUS_LABELS, type ReviewKind, type ReviewStatus } from '@/lib/review';
 import { deleteSpot } from '@/lib/spots';
-import { imageUrl } from '@/lib/storage';
+import { imageSources } from '@/lib/storage';
+import { attributeTags } from '@/lib/spot-attributes';
+import { useModalities } from '@/lib/use-modalities';
 
 export const Route = createFileRoute('/revisao/$kind/$id')({ component: RevisaoScreen });
 
@@ -34,9 +36,11 @@ function RevisaoScreen() {
 }
 
 function Details({ kind, id }: { kind: ReviewKind; id: string }) {
+  const { label: modalityName } = useModalities();
   const goBack = useGoBack();
   const toast = useToast();
   const { data: item, isError, refetch } = useQuery(reviewDetailQuery(kind, id));
+  const { data: attributeList = [] } = useQuery(spotAttributesQuery());
   const [busy, setBusy] = useState(false);
 
   async function decide(status: ReviewStatus) {
@@ -76,14 +80,20 @@ function Details({ kind, id }: { kind: ReviewKind; id: string }) {
     );
   }
 
-  const image = imageUrl(kind === 'group' ? 'group-logos' : 'spot-photos', item.imagePath);
+  const tags = attributeTags(attributeList, item.attributes);
+  const image = imageSources(kind === 'group' ? 'group-logos' : 'spot-photos', item.imagePath);
   const point =
     item.latitude !== null && item.longitude !== null ? { latitude: item.latitude, longitude: item.longitude } : null;
 
   return (
     <StackPage title="Detalhes">
       {image ? (
-        <img src={image} alt="" className="aspect-square w-full rounded-lg bg-accent object-contain" />
+        <ViewableImage
+          src={image}
+          alt={`Imagem de ${item.name}`}
+          // Logos são quadrados; fotos de lugar, 4:3.
+          className={`w-full rounded-lg bg-accent ${kind === 'group' ? 'aspect-square' : 'aspect-[4/3]'}`}
+        />
       ) : (
         <p className="text-muted">Sem imagem.</p>
       )}
@@ -99,10 +109,13 @@ function Details({ kind, id }: { kind: ReviewKind; id: string }) {
           </p>
         )}
         {item.city && <p>Cidade: {item.city}</p>}
-        {item.modalities.length > 0 && (
+        {item.modalities.length + tags.length > 0 && (
           <div className="flex flex-wrap gap-2">
             {item.modalities.map((modality) => (
-              <Chip key={modality} label={labelFor(MODALITIES, modality)} />
+              <Chip key={modality} label={modalityName(modality)} />
+            ))}
+            {tags.map((tag) => (
+              <Chip key={tag.id} label={tag.label} title={tag.title} />
             ))}
           </div>
         )}
@@ -126,7 +139,7 @@ function Details({ kind, id }: { kind: ReviewKind; id: string }) {
       {point ? (
         <AppMap initialView={{ ...point, zoom: 16 }} className="h-60 overflow-hidden rounded-md">
           <Marker latitude={point.latitude} longitude={point.longitude} anchor="bottom">
-            <MapPin kind={kind} uri={image} />
+            <MapPin kind={kind} image={image} />
           </Marker>
         </AppMap>
       ) : (
@@ -139,7 +152,7 @@ function Details({ kind, id }: { kind: ReviewKind; id: string }) {
       )}
       {/* Corrigir em vez de recusar: quem criou recebe um aviso da edição. */}
       <Link
-        to={kind === 'spot' ? '/editar-pico/$id' : kind === 'group' ? '/editar-grupo/$id' : '/editar-evento/$id'}
+        to={kind === 'spot' ? '/editar-lugar/$id' : kind === 'group' ? '/editar-grupo/$id' : '/editar-evento/$id'}
         params={{ id }}
         className={buttonClass('accent')}>
         <Icon icon={createOutline} className="size-[18px]" />

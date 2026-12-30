@@ -4,6 +4,7 @@ import { add, chevronForward, closeCircle, map, people } from 'ionicons/icons';
 import { useState } from 'react';
 
 import { DistanceFilter, DistanceTag } from '@/components/distance';
+import { GatedLink } from '@/components/gated-link';
 import { GroupLogo } from '@/components/group/group-logo';
 import { ReferenceNote } from '@/components/reference-note';
 import { Button, buttonClass } from '@/components/ui/button';
@@ -16,7 +17,7 @@ import { CardListSkeleton } from '@/components/ui/skeleton';
 import { Tag } from '@/components/ui/tag';
 import { useAuth } from '@/lib/auth';
 import { distanceTo, radiusLabel, withinRadius, type Radius } from '@/lib/distance';
-import { logoUrl, type Group } from '@/lib/groups';
+import { logoImage, type Group } from '@/lib/groups';
 import { allGroupsQuery, myGroupsQuery } from '@/lib/queries';
 import { useReference } from '@/lib/reference-point';
 
@@ -28,10 +29,13 @@ type View = 'mine' | 'all';
 
 function CreateGroupLink({ className = '' }: { className?: string }) {
   return (
-    <Link to="/novo-grupo" className={buttonClass('group', className)}>
+    <GatedLink
+      to="/novo-grupo"
+      className={buttonClass('group', className)}
+      reason="Para criar um grupo, entre na sua conta.">
       <Icon icon={add} className="size-[18px]" />
       Criar grupo
-    </Link>
+    </GatedLink>
   );
 }
 
@@ -39,7 +43,7 @@ function GroupCard({ group, distance }: { group: Group; distance: number | null 
   return (
     <Link to="/grupo/$id" params={{ id: group.id }} className="block h-full rounded-lg">
       <Card interactive className="h-full flex-row! items-center gap-4!">
-        <GroupLogo uri={logoUrl(group.logo_path)} />
+        <GroupLogo image={logoImage(group.logo_path)} />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="truncate text-subtitle">{group.name}</span>
           <span className="text-label text-muted">{group.city}</span>
@@ -68,11 +72,12 @@ function byDistance(a: { group: Group; distance: number | null }, b: { group: Gr
 }
 
 function ComunidadeScreen() {
-  const userId = useAuth().session!.user.id;
-  const [view, setView] = useState<View>('mine');
+  // null para visitantes: veem todos os grupos (não têm "meus grupos").
+  const userId = useAuth().session?.user.id ?? null;
+  const [view, setView] = useState<View>(userId ? 'mine' : 'all');
   const [radius, setRadius] = useState<Radius>(null);
   const reference = useReference();
-  const mine = useQuery(myGroupsQuery(userId));
+  const mine = useQuery({ ...myGroupsQuery(userId), enabled: !!userId });
   const all = useQuery({ ...allGroupsQuery(userId), enabled: view === 'all' });
   const query = view === 'mine' ? mine : all;
   const list = (query.data ?? [])
@@ -86,10 +91,12 @@ function ComunidadeScreen() {
         <CreateGroupLink />
       </div>
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <div role="group" aria-label="Mostrar" className="flex gap-2">
-          <Chip label="Meus grupos" tone="group" selected={view === 'mine'} onClick={() => setView('mine')} />
-          <Chip label="Todos" tone="group" selected={view === 'all'} onClick={() => setView('all')} />
-        </div>
+        {userId && (
+          <div role="group" aria-label="Mostrar" className="flex gap-2">
+            <Chip label="Meus grupos" tone="group" selected={view === 'mine'} onClick={() => setView('mine')} />
+            <Chip label="Todos" tone="group" selected={view === 'all'} onClick={() => setView('all')} />
+          </div>
+        )}
         <DistanceFilter value={radius} onChange={setRadius} tone="group" disabled={!reference.point} />
       </div>
       <div className="mb-4">

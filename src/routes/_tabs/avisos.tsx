@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { close, closeCircle, createOutline, navigate, notifications, people, trashOutline } from 'ionicons/icons';
+import { close, closeCircle, createOutline, navigate, notifications, people, personCircleOutline, trashOutline } from 'ionicons/icons';
 import { useEffect, useState } from 'react';
 
 import { Card } from '@/components/ui/card';
@@ -27,7 +27,7 @@ import { notificationSettingsQuery, notificationsQuery, unreadCountQuery } from 
 
 export const Route = createFileRoute('/_tabs/avisos')({ component: AvisosScreen });
 
-const NOUN = { spot: 'pico', group: 'grupo', event: 'evento' } as const;
+const NOUN = { spot: 'lugar', group: 'grupo', event: 'evento', profile: 'perfil' } as const;
 
 const RANGE_OPTIONS = [
   { value: null, label: 'Desligado' },
@@ -66,6 +66,12 @@ function describe(notification: AppNotification) {
         tone: 'bg-accent text-on-accent',
         text: `A moderação editou seu ${noun} ${name}.`,
       };
+    case 'photo_removed':
+      return {
+        icon: personCircleOutline,
+        tone: 'bg-accent text-danger',
+        text: 'A moderação removeu sua foto de perfil. Você pode escolher outra em Editar perfil.',
+      };
     case 'group_event':
       return {
         icon: people,
@@ -83,11 +89,17 @@ function describe(notification: AppNotification) {
   }
 }
 
-/** Para onde o aviso leva: a página do evento ou do grupo; picos abrem no mapa. */
+/** Para onde o aviso leva: a página do evento, do grupo ou do lugar. */
 function Target({ notification, children }: { notification: AppNotification; children: React.ReactNode }) {
   const className = 'flex min-w-0 flex-1 items-start gap-3 rounded-md p-1 -m-1';
   // O que foi apagado não tem mais página: o aviso é só texto.
   if (notification.type === 'deleted') return <div className={className}>{children}</div>;
+  if (notification.subject_kind === 'profile')
+    return (
+      <Link to="/editar-perfil" className={className}>
+        {children}
+      </Link>
+    );
   if (notification.subject_kind === 'event')
     return (
       <Link to="/evento/$id" params={{ id: notification.subject_id }} className={className}>
@@ -101,10 +113,7 @@ function Target({ notification, children }: { notification: AppNotification; chi
       </Link>
     );
   return (
-    <Link
-      to="/"
-      search={{ lat: notification.latitude ?? undefined, lng: notification.longitude ?? undefined }}
-      className={className}>
+    <Link to="/lugar/$id" params={{ id: notification.subject_id }} className={className}>
       {children}
     </Link>
   );

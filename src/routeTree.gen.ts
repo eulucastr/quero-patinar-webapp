@@ -10,28 +10,40 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as TabsRouteImport } from './routes/_tabs'
+import { Route as AtributosRouteImport } from './routes/atributos'
 import { Route as CompletarPerfilRouteImport } from './routes/completar-perfil'
 import { Route as EditarPerfilRouteImport } from './routes/editar-perfil'
 import { Route as EntrarRouteImport } from './routes/entrar'
 import { Route as EquipeRouteImport } from './routes/equipe'
+import { Route as ModalidadesRouteImport } from './routes/modalidades'
 import { Route as NovoEventoRouteImport } from './routes/novo-evento'
 import { Route as NovoGrupoRouteImport } from './routes/novo-grupo'
+import { Route as NovoLugarRouteImport } from './routes/novo-lugar'
 import { Route as NovoPicoRouteImport } from './routes/novo-pico'
 import { Route as TabsIndexRouteImport } from './routes/_tabs/index'
 import { Route as TabsAvisosRouteImport } from './routes/_tabs/avisos'
 import { Route as TabsComunidadeRouteImport } from './routes/_tabs/comunidade'
 import { Route as TabsEventosRouteImport } from './routes/_tabs/eventos'
+import { Route as TabsLugaresRouteImport } from './routes/_tabs/lugares'
 import { Route as TabsModeracaoRouteImport } from './routes/_tabs/moderacao'
 import { Route as TabsPerfilRouteImport } from './routes/_tabs/perfil'
 import { Route as EditarEventoIdRouteImport } from './routes/editar-evento.$id'
 import { Route as EditarGrupoIdRouteImport } from './routes/editar-grupo.$id'
+import { Route as EditarLugarIdRouteImport } from './routes/editar-lugar.$id'
 import { Route as EditarPicoIdRouteImport } from './routes/editar-pico.$id'
 import { Route as EventoIdRouteImport } from './routes/evento.$id'
 import { Route as GrupoIdRouteImport } from './routes/grupo.$id'
+import { Route as LugarIdRouteImport } from './routes/lugar.$id'
+import { Route as PerfilUsernameRouteImport } from './routes/perfil.$username'
 import { Route as RevisaoKindIdRouteImport } from './routes/revisao.$kind.$id'
 
 const TabsRoute = TabsRouteImport.update({
   id: '/_tabs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AtributosRoute = AtributosRouteImport.update({
+  id: '/atributos',
+  path: '/atributos',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CompletarPerfilRoute = CompletarPerfilRouteImport.update({
@@ -54,6 +66,11 @@ const EquipeRoute = EquipeRouteImport.update({
   path: '/equipe',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ModalidadesRoute = ModalidadesRouteImport.update({
+  id: '/modalidades',
+  path: '/modalidades',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const NovoEventoRoute = NovoEventoRouteImport.update({
   id: '/novo-evento',
   path: '/novo-evento',
@@ -62,6 +79,11 @@ const NovoEventoRoute = NovoEventoRouteImport.update({
 const NovoGrupoRoute = NovoGrupoRouteImport.update({
   id: '/novo-grupo',
   path: '/novo-grupo',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NovoLugarRoute = NovoLugarRouteImport.update({
+  id: '/novo-lugar',
+  path: '/novo-lugar',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NovoPicoRoute = NovoPicoRouteImport.update({
@@ -89,6 +111,11 @@ const TabsEventosRoute = TabsEventosRouteImport.update({
   path: '/eventos',
   getParentRoute: () => TabsRoute,
 } as any)
+const TabsLugaresRoute = TabsLugaresRouteImport.update({
+  id: '/lugares',
+  path: '/lugares',
+  getParentRoute: () => TabsRoute,
+} as any)
 const TabsModeracaoRoute = TabsModeracaoRouteImport.update({
   id: '/moderacao',
   path: '/moderacao',
@@ -109,6 +136,11 @@ const EditarGrupoIdRoute = EditarGrupoIdRouteImport.update({
   path: '/editar-grupo/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EditarLugarIdRoute = EditarLugarIdRouteImport.update({
+  id: '/editar-lugar/$id',
+  path: '/editar-lugar/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EditarPicoIdRoute = EditarPicoIdRouteImport.update({
   id: '/editar-pico/$id',
   path: '/editar-pico/$id',
@@ -124,6 +156,16 @@ const GrupoIdRoute = GrupoIdRouteImport.update({
   path: '/grupo/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LugarIdRoute = LugarIdRouteImport.update({
+  id: '/lugar/$id',
+  path: '/lugar/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PerfilUsernameRoute = PerfilUsernameRouteImport.update({
+  id: '/perfil/$username',
+  path: '/perfil/$username',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RevisaoKindIdRoute = RevisaoKindIdRouteImport.update({
   id: '/revisao/$kind/$id',
   path: '/revisao/$kind/$id',
@@ -132,66 +174,87 @@ const RevisaoKindIdRoute = RevisaoKindIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof TabsIndexRoute
+  '/atributos': typeof AtributosRoute
   '/completar-perfil': typeof CompletarPerfilRoute
   '/editar-perfil': typeof EditarPerfilRoute
   '/entrar': typeof EntrarRoute
   '/equipe': typeof EquipeRoute
+  '/modalidades': typeof ModalidadesRoute
   '/novo-evento': typeof NovoEventoRoute
   '/novo-grupo': typeof NovoGrupoRoute
+  '/novo-lugar': typeof NovoLugarRoute
   '/novo-pico': typeof NovoPicoRoute
   '/avisos': typeof TabsAvisosRoute
   '/comunidade': typeof TabsComunidadeRoute
   '/eventos': typeof TabsEventosRoute
+  '/lugares': typeof TabsLugaresRoute
   '/moderacao': typeof TabsModeracaoRoute
   '/perfil': typeof TabsPerfilRoute
   '/editar-evento/$id': typeof EditarEventoIdRoute
   '/editar-grupo/$id': typeof EditarGrupoIdRoute
+  '/editar-lugar/$id': typeof EditarLugarIdRoute
   '/editar-pico/$id': typeof EditarPicoIdRoute
   '/evento/$id': typeof EventoIdRoute
   '/grupo/$id': typeof GrupoIdRoute
+  '/lugar/$id': typeof LugarIdRoute
+  '/perfil/$username': typeof PerfilUsernameRoute
   '/revisao/$kind/$id': typeof RevisaoKindIdRoute
 }
 export interface FileRoutesByTo {
+  '/atributos': typeof AtributosRoute
   '/completar-perfil': typeof CompletarPerfilRoute
   '/editar-perfil': typeof EditarPerfilRoute
   '/entrar': typeof EntrarRoute
   '/equipe': typeof EquipeRoute
+  '/modalidades': typeof ModalidadesRoute
   '/novo-evento': typeof NovoEventoRoute
   '/novo-grupo': typeof NovoGrupoRoute
+  '/novo-lugar': typeof NovoLugarRoute
   '/novo-pico': typeof NovoPicoRoute
   '/avisos': typeof TabsAvisosRoute
   '/comunidade': typeof TabsComunidadeRoute
   '/eventos': typeof TabsEventosRoute
+  '/lugares': typeof TabsLugaresRoute
   '/moderacao': typeof TabsModeracaoRoute
   '/perfil': typeof TabsPerfilRoute
   '/editar-evento/$id': typeof EditarEventoIdRoute
   '/editar-grupo/$id': typeof EditarGrupoIdRoute
+  '/editar-lugar/$id': typeof EditarLugarIdRoute
   '/editar-pico/$id': typeof EditarPicoIdRoute
   '/evento/$id': typeof EventoIdRoute
   '/grupo/$id': typeof GrupoIdRoute
+  '/lugar/$id': typeof LugarIdRoute
+  '/perfil/$username': typeof PerfilUsernameRoute
   '/': typeof TabsIndexRoute
   '/revisao/$kind/$id': typeof RevisaoKindIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_tabs': typeof TabsRouteWithChildren
+  '/atributos': typeof AtributosRoute
   '/completar-perfil': typeof CompletarPerfilRoute
   '/editar-perfil': typeof EditarPerfilRoute
   '/entrar': typeof EntrarRoute
   '/equipe': typeof EquipeRoute
+  '/modalidades': typeof ModalidadesRoute
   '/novo-evento': typeof NovoEventoRoute
   '/novo-grupo': typeof NovoGrupoRoute
+  '/novo-lugar': typeof NovoLugarRoute
   '/novo-pico': typeof NovoPicoRoute
   '/_tabs/avisos': typeof TabsAvisosRoute
   '/_tabs/comunidade': typeof TabsComunidadeRoute
   '/_tabs/eventos': typeof TabsEventosRoute
+  '/_tabs/lugares': typeof TabsLugaresRoute
   '/_tabs/moderacao': typeof TabsModeracaoRoute
   '/_tabs/perfil': typeof TabsPerfilRoute
   '/editar-evento/$id': typeof EditarEventoIdRoute
   '/editar-grupo/$id': typeof EditarGrupoIdRoute
+  '/editar-lugar/$id': typeof EditarLugarIdRoute
   '/editar-pico/$id': typeof EditarPicoIdRoute
   '/evento/$id': typeof EventoIdRoute
   '/grupo/$id': typeof GrupoIdRoute
+  '/lugar/$id': typeof LugarIdRoute
+  '/perfil/$username': typeof PerfilUsernameRoute
   '/_tabs/': typeof TabsIndexRoute
   '/revisao/$kind/$id': typeof RevisaoKindIdRoute
 }
@@ -199,83 +262,110 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/atributos'
     | '/completar-perfil'
     | '/editar-perfil'
     | '/entrar'
     | '/equipe'
+    | '/modalidades'
     | '/novo-evento'
     | '/novo-grupo'
+    | '/novo-lugar'
     | '/novo-pico'
     | '/avisos'
     | '/comunidade'
     | '/eventos'
+    | '/lugares'
     | '/moderacao'
     | '/perfil'
     | '/editar-evento/$id'
     | '/editar-grupo/$id'
+    | '/editar-lugar/$id'
     | '/editar-pico/$id'
     | '/evento/$id'
     | '/grupo/$id'
+    | '/lugar/$id'
+    | '/perfil/$username'
     | '/revisao/$kind/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/atributos'
     | '/completar-perfil'
     | '/editar-perfil'
     | '/entrar'
     | '/equipe'
+    | '/modalidades'
     | '/novo-evento'
     | '/novo-grupo'
+    | '/novo-lugar'
     | '/novo-pico'
     | '/avisos'
     | '/comunidade'
     | '/eventos'
+    | '/lugares'
     | '/moderacao'
     | '/perfil'
     | '/editar-evento/$id'
     | '/editar-grupo/$id'
+    | '/editar-lugar/$id'
     | '/editar-pico/$id'
     | '/evento/$id'
     | '/grupo/$id'
+    | '/lugar/$id'
+    | '/perfil/$username'
     | '/'
     | '/revisao/$kind/$id'
   id:
     | '__root__'
     | '/_tabs'
+    | '/atributos'
     | '/completar-perfil'
     | '/editar-perfil'
     | '/entrar'
     | '/equipe'
+    | '/modalidades'
     | '/novo-evento'
     | '/novo-grupo'
+    | '/novo-lugar'
     | '/novo-pico'
     | '/_tabs/avisos'
     | '/_tabs/comunidade'
     | '/_tabs/eventos'
+    | '/_tabs/lugares'
     | '/_tabs/moderacao'
     | '/_tabs/perfil'
     | '/editar-evento/$id'
     | '/editar-grupo/$id'
+    | '/editar-lugar/$id'
     | '/editar-pico/$id'
     | '/evento/$id'
     | '/grupo/$id'
+    | '/lugar/$id'
+    | '/perfil/$username'
     | '/_tabs/'
     | '/revisao/$kind/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   TabsRoute: typeof TabsRouteWithChildren
+  AtributosRoute: typeof AtributosRoute
   CompletarPerfilRoute: typeof CompletarPerfilRoute
   EditarPerfilRoute: typeof EditarPerfilRoute
   EntrarRoute: typeof EntrarRoute
   EquipeRoute: typeof EquipeRoute
+  ModalidadesRoute: typeof ModalidadesRoute
   NovoEventoRoute: typeof NovoEventoRoute
   NovoGrupoRoute: typeof NovoGrupoRoute
+  NovoLugarRoute: typeof NovoLugarRoute
   NovoPicoRoute: typeof NovoPicoRoute
   EditarEventoIdRoute: typeof EditarEventoIdRoute
   EditarGrupoIdRoute: typeof EditarGrupoIdRoute
+  EditarLugarIdRoute: typeof EditarLugarIdRoute
   EditarPicoIdRoute: typeof EditarPicoIdRoute
   EventoIdRoute: typeof EventoIdRoute
   GrupoIdRoute: typeof GrupoIdRoute
+  LugarIdRoute: typeof LugarIdRoute
+  PerfilUsernameRoute: typeof PerfilUsernameRoute
   RevisaoKindIdRoute: typeof RevisaoKindIdRoute
 }
 
@@ -286,6 +376,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof TabsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/atributos': {
+      id: '/atributos'
+      path: '/atributos'
+      fullPath: '/atributos'
+      preLoaderRoute: typeof AtributosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/completar-perfil': {
@@ -316,6 +413,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EquipeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/modalidades': {
+      id: '/modalidades'
+      path: '/modalidades'
+      fullPath: '/modalidades'
+      preLoaderRoute: typeof ModalidadesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/novo-evento': {
       id: '/novo-evento'
       path: '/novo-evento'
@@ -328,6 +432,13 @@ declare module '@tanstack/react-router' {
       path: '/novo-grupo'
       fullPath: '/novo-grupo'
       preLoaderRoute: typeof NovoGrupoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/novo-lugar': {
+      id: '/novo-lugar'
+      path: '/novo-lugar'
+      fullPath: '/novo-lugar'
+      preLoaderRoute: typeof NovoLugarRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/novo-pico': {
@@ -365,6 +476,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TabsEventosRouteImport
       parentRoute: typeof TabsRoute
     }
+    '/_tabs/lugares': {
+      id: '/_tabs/lugares'
+      path: '/lugares'
+      fullPath: '/lugares'
+      preLoaderRoute: typeof TabsLugaresRouteImport
+      parentRoute: typeof TabsRoute
+    }
     '/_tabs/moderacao': {
       id: '/_tabs/moderacao'
       path: '/moderacao'
@@ -393,6 +511,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EditarGrupoIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/editar-lugar/$id': {
+      id: '/editar-lugar/$id'
+      path: '/editar-lugar/$id'
+      fullPath: '/editar-lugar/$id'
+      preLoaderRoute: typeof EditarLugarIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/editar-pico/$id': {
       id: '/editar-pico/$id'
       path: '/editar-pico/$id'
@@ -414,6 +539,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GrupoIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/lugar/$id': {
+      id: '/lugar/$id'
+      path: '/lugar/$id'
+      fullPath: '/lugar/$id'
+      preLoaderRoute: typeof LugarIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/perfil/$username': {
+      id: '/perfil/$username'
+      path: '/perfil/$username'
+      fullPath: '/perfil/$username'
+      preLoaderRoute: typeof PerfilUsernameRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/revisao/$kind/$id': {
       id: '/revisao/$kind/$id'
       path: '/revisao/$kind/$id'
@@ -428,6 +567,7 @@ interface TabsRouteChildren {
   TabsAvisosRoute: typeof TabsAvisosRoute
   TabsComunidadeRoute: typeof TabsComunidadeRoute
   TabsEventosRoute: typeof TabsEventosRoute
+  TabsLugaresRoute: typeof TabsLugaresRoute
   TabsModeracaoRoute: typeof TabsModeracaoRoute
   TabsPerfilRoute: typeof TabsPerfilRoute
   TabsIndexRoute: typeof TabsIndexRoute
@@ -437,6 +577,7 @@ const TabsRouteChildren: TabsRouteChildren = {
   TabsAvisosRoute: TabsAvisosRoute,
   TabsComunidadeRoute: TabsComunidadeRoute,
   TabsEventosRoute: TabsEventosRoute,
+  TabsLugaresRoute: TabsLugaresRoute,
   TabsModeracaoRoute: TabsModeracaoRoute,
   TabsPerfilRoute: TabsPerfilRoute,
   TabsIndexRoute: TabsIndexRoute,
@@ -446,18 +587,24 @@ const TabsRouteWithChildren = TabsRoute._addFileChildren(TabsRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   TabsRoute: TabsRouteWithChildren,
+  AtributosRoute: AtributosRoute,
   CompletarPerfilRoute: CompletarPerfilRoute,
   EditarPerfilRoute: EditarPerfilRoute,
   EntrarRoute: EntrarRoute,
   EquipeRoute: EquipeRoute,
+  ModalidadesRoute: ModalidadesRoute,
   NovoEventoRoute: NovoEventoRoute,
   NovoGrupoRoute: NovoGrupoRoute,
+  NovoLugarRoute: NovoLugarRoute,
   NovoPicoRoute: NovoPicoRoute,
   EditarEventoIdRoute: EditarEventoIdRoute,
   EditarGrupoIdRoute: EditarGrupoIdRoute,
+  EditarLugarIdRoute: EditarLugarIdRoute,
   EditarPicoIdRoute: EditarPicoIdRoute,
   EventoIdRoute: EventoIdRoute,
   GrupoIdRoute: GrupoIdRoute,
+  LugarIdRoute: LugarIdRoute,
+  PerfilUsernameRoute: PerfilUsernameRoute,
   RevisaoKindIdRoute: RevisaoKindIdRoute,
 }
 export const routeTree = rootRouteImport

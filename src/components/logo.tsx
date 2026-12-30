@@ -1,4 +1,4 @@
-// Aro em três arcos (cores de pico, grupo e evento), com vãos entre eles, e o cubo no centro.
+// Aro em três arcos (cores de lugar, grupo e evento), com vãos entre eles, e o cubo no centro.
 const ARCS = [
   { color: '#0A9396', d: 'M 271.7 106.8 A 150 150 0 0 1 393.0 317.0' },
   { color: '#EE9B00', d: 'M 377.4 344.2 A 150 150 0 0 1 134.6 344.2' },

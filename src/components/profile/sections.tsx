@@ -1,9 +1,18 @@
+import { closeCircle } from 'ionicons/icons';
+import { useRef } from 'react';
+
 import type { ProfileFormState, Step } from '@/components/profile/use-profile-form';
 import { CepField } from '@/components/profile/cep-field';
+import { Avatar } from '@/components/ui/avatar';
 import { ChoiceGroup } from '@/components/ui/choice-group';
+import { Icon } from '@/components/ui/icon';
+import { ImageField } from '@/components/ui/image-field';
 import { Switch } from '@/components/ui/switch';
 import { TextField } from '@/components/ui/text-field';
-import { GENDERS, LEVELS, MODALITIES, SKATES } from '@/lib/profile';
+import { useAuth } from '@/lib/auth';
+import { avatarImage, maskWhatsapp } from '@/lib/people';
+import { LEVELS, SKATES } from '@/lib/profile';
+import { useModalities } from '@/lib/use-modalities';
 import type { UsernameStatus } from '@/lib/use-username-availability';
 
 function maskDate(text: string) {
@@ -32,11 +41,35 @@ const USERNAME_FEEDBACK: Record<UsernameStatus, { text: string; className: strin
 
 export function ProfileSection({ step, form }: { step: Step; form: ProfileFormState }) {
   const { values, errors, set } = form;
+  const usernameInput = useRef<HTMLInputElement>(null);
+  // As ativas e as arquivadas que o perfil salvo já tem.
+  const { profile } = useAuth();
+  const savedPhoto = profile?.avatar_path ?? null;
+  const modalityOptions = useModalities().choices(profile?.modalities ?? []);
 
   if (step === 'voce') {
     const feedback = USERNAME_FEEDBACK[form.usernameStatus];
     return (
       <>
+        {/* Foto de perfil (opcional): aparece no perfil e nas listas de participantes, de quem vai e de quem favoritou. */}
+        <ImageField
+          kind="avatar"
+          noun="foto"
+          title="Foto de perfil"
+          stored={avatarImage(savedPhoto)}
+          picked={values.photo}
+          removed={values.removePhoto}
+          onPick={(picked) => {
+            set('photo', picked);
+            set('removePhoto', false);
+          }}
+          onRemove={() => {
+            set('photo', null);
+            set('removePhoto', true);
+          }}
+          disabled={form.saving}
+          placeholder={<Avatar name={values.name || '?'} size={112} />}
+        />
         <TextField
           label="Nome"
           value={values.name}
@@ -49,8 +82,24 @@ export function ProfileSection({ step, form }: { step: Step; form: ProfileFormSt
           <TextField
             label="Nome de usuário"
             value={values.username}
-            onChange={(event) => set('username', event.target.value.toLowerCase().replace(/[^a-z0-9_.]/g, ''))}
+            ref={usernameInput}
+            onChange={(event) => form.editUsername(event.target.value.toLowerCase().replace(/[^a-z0-9_.]/g, ''))}
             error={errors.username}
+            trailing={
+              values.username && (
+                <button
+                  type="button"
+                  aria-label="Apagar nome de usuário"
+                  title="Apagar"
+                  onClick={() => {
+                    form.editUsername('');
+                    usernameInput.current?.focus();
+                  }}
+                  className="flex size-10 items-center justify-center rounded-full text-muted transition-colors hover:text-fg pointer-coarse:size-11">
+                  <Icon icon={closeCircle} className="size-5" />
+                </button>
+              )
+            }
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
@@ -91,7 +140,7 @@ export function ProfileSection({ step, form }: { step: Step; form: ProfileFormSt
         />
         <ChoiceGroup
           label="Modalidades"
-          options={MODALITIES}
+          options={modalityOptions}
           selected={values.modalities}
           multiple
           error={errors.modalities}
@@ -117,14 +166,31 @@ export function ProfileSection({ step, form }: { step: Step; form: ProfileFormSt
         onChange={(event) => set('bio', event.target.value)}
         maxLength={300}
       />
-      <ChoiceGroup
-        label="Gênero (opcional)"
-        options={GENDERS}
-        selected={values.gender ? [values.gender] : []}
-        onChange={(value) => set('gender', values.gender === value ? null : value)}
-      />
-      <Switch label="Mostrar minha idade" checked={values.showAge} onChange={(value) => set('showAge', value)} />
-      <Switch label="Mostrar meu gênero" checked={values.showGender} onChange={(value) => set('showGender', value)} />
+      <div className="flex flex-col gap-2">
+        <TextField
+          label="WhatsApp (opcional)"
+          value={values.whatsapp}
+          onChange={(event) => {
+            const text = maskWhatsapp(event.target.value);
+            set('whatsapp', text);
+            // Sem número, não há o que mostrar.
+            if (!text) set('showWhatsapp', false);
+          }}
+          error={errors.whatsapp}
+          inputMode="tel"
+          autoComplete="tel-national"
+          placeholder="(21) 98765-4321"
+        />
+        <Switch
+          label="Mostrar meu WhatsApp no perfil"
+          checked={values.showWhatsapp}
+          onChange={(value) => set('showWhatsapp', value)}
+        />
+        <p className="text-label text-muted">
+          Com isso ligado, quem estiver logado no app vê um botão para conversar com você no WhatsApp (e o seu número).
+          Desligado, o número fica só com você.
+        </p>
+      </div>
     </>
   );
 }

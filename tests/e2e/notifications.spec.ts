@@ -1,4 +1,4 @@
-import { confirmLocation, expect, signIn, test, toasts } from './fixtures';
+import { confirmLocation, expect, signIn, sql, test, toasts } from './fixtures';
 
 /** Amanhã no fuso dos testes, no formato do campo de data. */
 function tomorrow() {
@@ -33,6 +33,20 @@ test.describe('Avisos', () => {
 
     await item.getByRole('link').click();
     await expect(authorPage.getByText('Este grupo foi recusado pela moderação e não aparece para outras pessoas.')).toBeVisible();
+  });
+
+  test('sem conferir de tempos em tempos: o número de novos atualiza ao trocar de aba', async ({ page, member }) => {
+    await page.goto('/comunidade');
+    const tab = page.getByRole('navigation', { name: 'Principal' }).filter({ visible: true }).getByRole('link', { name: /Avisos/ });
+    await expect(tab).toHaveAccessibleName('Avisos');
+
+    // Chega um aviso: a aba só confere quando a pessoa troca de aba (ou abre o app de novo).
+    await sql`insert into public.notifications (user_id, type, subject_kind, subject_id, subject_name)
+              values (${member.id}, 'photo_removed', 'profile', ${member.id}, ${member.name})`;
+    await page.getByRole('navigation', { name: 'Principal' }).filter({ visible: true }).getByRole('link', { name: 'Eventos' }).click();
+    await expect(tab).toHaveAccessibleName(/Avisos, 1 novo/);
+    await tab.click();
+    await expect(page.getByText('A moderação removeu sua foto de perfil.', { exact: false })).toBeVisible();
   });
 
   test('editado pela moderação: quem criou é avisado; aprovar não avisa', async ({ page, admin, createUser, browser }) => {

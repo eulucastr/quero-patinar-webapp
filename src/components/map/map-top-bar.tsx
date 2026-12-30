@@ -42,12 +42,12 @@ export function MapTopBar({ filter, onFilter, items, onPick, onLocate, locating 
           <input
             type="search"
             role="combobox"
-            aria-label="Buscar picos, grupos e eventos"
+            aria-label="Buscar lugares, grupos e eventos"
             aria-expanded={open}
             aria-controls={listId}
             aria-autocomplete="list"
             aria-activedescendant={open && results[active] ? `${listId}-${active}` : undefined}
-            placeholder="Buscar picos, grupos e eventos"
+            placeholder="Buscar lugares, grupos e eventos"
             value={search}
             onChange={(event) => {
               setSearch(event.target.value);
@@ -127,9 +127,13 @@ export function MapTopBar({ filter, onFilter, items, onPick, onLocate, locating 
         </div>
       )}
 
-      {/* Lado a lado sempre que couber: no computador a fileira pode passar da largura do painel (o mapa está
-          ao lado); no celular, se não couber, quebra em duas linhas (nada de chip cortado). O vão deixa o mapa livre. */}
-      <div className="pointer-events-none -my-1 flex flex-wrap gap-2 px-4 py-2.5 *:pointer-events-auto lg:w-max">
+      {/* Sempre numa linha só: no celular, o que não couber rola para o lado (o chip cortado na borda mostra que
+          há mais); no computador a fileira pode passar da largura do painel (o mapa está ao lado). O vão entre os
+          chips deixa o mapa livre. O py dá espaço para a sombra dos chips, que a rolagem cortaria. */}
+      <div
+        role="group"
+        aria-label="Filtros do mapa"
+        className="no-scrollbar pointer-events-none -my-1 flex gap-2 overflow-x-auto overscroll-x-contain px-4 py-2.5 *:pointer-events-auto lg:w-max lg:overflow-visible">
         <Chip
           elevated
           label="Tudo"
@@ -138,7 +142,7 @@ export function MapTopBar({ filter, onFilter, items, onPick, onLocate, locating 
         />
         <Chip
           elevated
-          label="Picos"
+          label="Lugares"
           tone="spot"
           selected={filter.kind === 'spot'}
           onClick={() => onFilter({ kind: 'spot', modality: filter.modality })}
@@ -157,7 +161,7 @@ export function MapTopBar({ filter, onFilter, items, onPick, onLocate, locating 
           selected={filter.kind === 'event'}
           onClick={() => onFilter({ kind: 'event', modality: filter.modality })}
         />
-        {/* Picos e eventos têm modalidades; grupos não. */}
+        {/* Lugares e eventos têm modalidades; grupos não. */}
         <ModalityFilter
           value={filter.modality}
           onChange={(modality) =>

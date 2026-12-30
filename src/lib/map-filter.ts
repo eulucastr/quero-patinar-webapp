@@ -1,12 +1,11 @@
 import type { ContentKind } from '@/lib/kinds';
-import type { Profile } from '@/lib/profile';
 
 /**
- * `kind`: o tipo mostrado. `modality`: só picos e eventos têm modalidades; com uma escolhida, os grupos somem.
+ * `kind`: o tipo mostrado. `modality`: só lugares e eventos têm modalidades; com uma escolhida, os grupos somem.
  */
 export type Filter = {
   kind: 'all' | ContentKind;
-  modality: Profile['modalities'][number] | null;
+  modality: string | null;
 };
 
 export type SearchItem = { id: string; name: string; kind: ContentKind };

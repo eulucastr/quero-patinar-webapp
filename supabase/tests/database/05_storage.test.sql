@@ -58,8 +58,8 @@ select throws_ok(
   '42501', null, 'não envia fora de uma pasta'
 );
 select lives_ok(
-  $$ insert into storage.objects (bucket_id, name) values ('spot-photos', 'a0000000-0000-4000-8000-000000000001/pico.webp') $$,
-  'envia foto de pico para a própria pasta'
+  $$ insert into storage.objects (bucket_id, name) values ('spot-photos', 'a0000000-0000-4000-8000-000000000001/lugar.webp') $$,
+  'envia foto de lugar para a própria pasta'
 );
 
 select pg_temp.login(:'bruno');

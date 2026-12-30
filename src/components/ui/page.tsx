@@ -1,8 +1,10 @@
-import { useCanGoBack, useNavigate, useRouter } from '@tanstack/react-router';
+import { Link, useCanGoBack, useNavigate, useRouter, useRouterState } from '@tanstack/react-router';
 import { chevronBack } from 'ionicons/icons';
 import { useEffect, type ReactNode } from 'react';
 
 import { Icon } from '@/components/ui/icon';
+import { useAuth } from '@/lib/auth';
+import { rememberReturnPath } from '@/lib/return-path';
 
 export function usePageTitle(title: string) {
   useEffect(() => {
@@ -35,6 +37,24 @@ function BackButton() {
   );
 }
 
+/**
+ * Visitantes no celular: as telas internas não têm a barra de abas, então o "Entrar" fica no canto do topo
+ * (no computador ele está na barra lateral). Entrando, volta para esta tela.
+ */
+function GuestSignIn() {
+  const signedIn = !!useAuth().session;
+  const href = useRouterState({ select: (state) => state.location.href });
+  if (signedIn) return null;
+  return (
+    <Link
+      to="/entrar"
+      onClick={() => rememberReturnPath(href)}
+      className="justify-self-end rounded-full bg-primary px-3 py-2 text-label text-on-primary lg:hidden">
+      Entrar
+    </Link>
+  );
+}
+
 type Props = {
   title: string;
   children: ReactNode;
@@ -53,9 +73,10 @@ export function StackPage({ title, children, bare = false, width = 'narrow' }: P
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="sticky top-0 z-20 border-b border-border/60 bg-background">
-        <div className={`mx-auto grid h-14 w-full grid-cols-[48px_1fr_48px] items-center px-2 lg:flex lg:h-16 lg:gap-2 lg:px-4 ${WIDTHS[width]}`}>
+        <div className={`mx-auto grid h-14 w-full grid-cols-[72px_1fr_72px] items-center px-2 lg:flex lg:h-16 lg:gap-2 lg:px-4 ${WIDTHS[width]}`}>
           <BackButton />
           <h1 className="truncate text-center text-subtitle lg:text-left">{title}</h1>
+          <GuestSignIn />
         </div>
       </header>
       {bare ? (

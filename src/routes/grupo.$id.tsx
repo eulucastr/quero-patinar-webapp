@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { EventCard } from '@/components/event/event-card';
 import { GroupLogo } from '@/components/group/group-logo';
 import { MapHeader } from '@/components/map/map-header';
-import { Avatar } from '@/components/ui/avatar';
+import { PersonRow } from '@/components/person-row';
 import { Button, buttonClass } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useDialogs } from '@/components/ui/dialogs';
@@ -18,8 +18,9 @@ import { Stats } from '@/components/ui/stats';
 import { Tag } from '@/components/ui/tag';
 import { useToast } from '@/components/ui/toasts';
 import { useAuth } from '@/lib/auth';
-import { deleteGroup, joinGroup, leaveGroup, logoUrl } from '@/lib/groups';
+import { deleteGroup, joinGroup, leaveGroup, logoImage } from '@/lib/groups';
 import { groupQuery, myAttendanceQuery, refreshAll, upcomingEventsQuery } from '@/lib/queries';
+import { useSignInGate } from '@/lib/sign-in-gate';
 
 export const Route = createFileRoute('/grupo/$id')({ component: GrupoScreen });
 
@@ -44,7 +45,9 @@ function GrupoScreen() {
   const { confirm } = useDialogs();
   const toast = useToast();
   const { session, isAdmin: moderates } = useAuth();
-  const userId = session!.user.id;
+  // null para visitantes: veem o grupo; participar pede para entrar.
+  const userId = session?.user.id ?? null;
+  const { requireSignIn } = useSignInGate();
   const { data, isError, refetch } = useQuery(groupQuery(id));
   const { data: events } = useQuery(upcomingEventsQuery(userId, id));
   const { data: going } = useQuery(myAttendanceQuery(userId));
@@ -124,12 +127,13 @@ function GrupoScreen() {
       label={isMember ? 'Sair do grupo' : 'Participar'}
       variant={isMember ? 'accent' : 'group'}
       disabled={busy}
-      onClick={() =>
+      onClick={() => {
+        if (!requireSignIn(`Para participar de ${group.name}, entre na sua conta.`)) return;
         run(
-          () => (isMember ? leaveGroup(id, userId) : joinGroup(id)),
+          () => (isMember ? leaveGroup(id, userId!) : joinGroup(id)),
           isMember ? 'Você saiu do grupo.' : `Você agora participa de ${group.name}.`,
-        )
-      }
+        );
+      }}
     />
   );
 
@@ -137,17 +141,18 @@ function GrupoScreen() {
     <StackPage title={group.name} bare width="wide">
       <MapHeader view={view} height={220} pin="group" />
       <div className="mx-auto flex w-full max-w-xl flex-col pb-8 lg:max-w-5xl">
-        <div className="relative -mt-14 flex flex-col items-center gap-1 px-4 text-center lg:flex-row lg:items-end lg:gap-4 lg:text-left">
+        {/* No celular o logo sobe sobre o mapa; no computador fica logo abaixo dele, com o nome centralizado ao lado. */}
+        <div className="relative -mt-14 flex flex-col items-center gap-1 px-4 text-center lg:mt-6 lg:flex-row lg:gap-4 lg:text-left">
           <div className="rounded-full bg-surface p-1">
-            <GroupLogo uri={logoUrl(group.logo_path)} size={104} />
+            <GroupLogo image={logoImage(group.logo_path)} size={104} viewable />
           </div>
-          <div className="lg:pb-2">
+          <div>
             <h2 className="text-title">{group.name}</h2>
             <p className="text-muted">{group.city}</p>
           </div>
         </div>
 
-        <div className="grid gap-4 p-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:pt-6">
+        <div className="grid grid-cols-1 gap-4 p-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:pt-6">
           <div className="flex flex-col gap-4">
             {group.status === 'rejected' && (
               <div className="flex flex-col items-center gap-1 text-center lg:items-start lg:text-left">
@@ -214,15 +219,13 @@ function GrupoScreen() {
           <div className="flex flex-col gap-4">
             <Card>
               <h3 className="text-subtitle">Participantes</h3>
-              <ul className="flex flex-col gap-3">
+              <ul className="flex flex-col gap-1">
                 {members.map((member) => (
-                  <li key={member.id} className="flex items-center gap-3">
-                    <Avatar name={member.name} />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate">{member.name}</p>
-                      <p className="truncate text-label text-muted">@{member.username}</p>
-                    </div>
-                    {member.id === group.created_by && <Tag icon={star} label="admin" />}
+                  <li key={member.id}>
+                    <PersonRow
+                      person={member}
+                      extra={member.id === group.created_by && <Tag icon={star} label="admin" />}
+                    />
                   </li>
                 ))}
               </ul>

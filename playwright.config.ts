@@ -24,7 +24,7 @@ export default defineConfig({
     baseURL: E2E_APP,
     locale: 'pt-BR',
     timezoneId: 'America/Sao_Paulo',
-    // Copacabana: perto dos picos e grupos de exemplo.
+    // Copacabana: perto dos lugares e grupos de exemplo.
     geolocation: { latitude: -22.9711, longitude: -43.1822 },
     permissions: ['geolocation'],
     trace: 'retain-on-failure',

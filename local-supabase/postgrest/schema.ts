@@ -65,7 +65,10 @@ async function load(): Promise<Schema> {
   >`
     select p.proname as name, p.proretset as "returnsSet",
       format_type(p.prorettype, null) as "returnType",
-      (t.typtype = 'c' or p.prorettype = 'record'::regtype) as "returnsComposite",
+      -- "returns table (...)" com uma coluna só aparece como o tipo dela (text), não como record: o sinal são os
+      -- argumentos de modo 't'. O PostgREST devolve objetos nesses casos também ({"coluna": valor}).
+      (t.typtype = 'c' or p.prorettype = 'record'::regtype or 't' = any(coalesce(p.proargmodes::text[], '{}')))
+        as "returnsComposite",
       p.proargnames as "argNames", p.proargmodes::text[] as "argModes",
       array(
         select format_type(x, null)

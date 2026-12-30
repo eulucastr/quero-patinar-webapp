@@ -12,10 +12,11 @@ export const RIO_DE_JANEIRO: View = {
   zoom: 11,
 };
 
-/** Zoom de quem quer ver um pico ou grupo de perto. */
+/** Zoom de quem quer ver um lugar ou grupo de perto. */
 export const CLOSE_ZOOM = 15;
 
-export type LocationProblem = 'denied' | 'unavailable' | 'failed';
+/** 'declined': a pessoa tocou em "Agora não" na nossa explicação (o navegador nem chegou a perguntar). */
+export type LocationProblem = 'denied' | 'declined' | 'unavailable' | 'failed';
 
 export class LocationError extends Error {
   constructor(public problem: LocationProblem) {
@@ -79,4 +80,27 @@ export function nearest<T extends Point>(items: T[], from: Point): T | null {
     (best, item) => (!best || roughDistance(item, from) < roughDistance(best, from) ? item : best),
     null,
   );
+}
+
+/** Ponto vindo da URL (?lat=…&lng=…), ex.: o lugar escolhido ao segurar o dedo no mapa. */
+export type PointSearch = { lat?: number; lng?: number };
+
+function coordinate(value: unknown) {
+  const number = Number(value);
+  return value !== undefined && value !== '' && Number.isFinite(number) ? number : undefined;
+}
+
+export function pointSearch(search: Record<string, unknown>): PointSearch {
+  return { lat: coordinate(search.lat), lng: coordinate(search.lng) };
+}
+
+/** O ponto da URL, só se vierem as duas coordenadas e forem válidas. */
+export function searchPoint({ lat, lng }: PointSearch): Point | null {
+  if (lat === undefined || lng === undefined || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+  return { latitude: lat, longitude: lng };
+}
+
+/** Rota até o local no app de mapas do aparelho (ou no Google Maps, no computador). */
+export function directionsUrl({ latitude, longitude }: Point) {
+  return `https://www.google.com/maps/dir/?api=1&destination=${latitude},${longitude}`;
 }

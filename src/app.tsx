@@ -3,6 +3,7 @@ import { createRouter, RouterProvider } from '@tanstack/react-router';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
+import { LocationConsent } from '@/components/location-consent';
 import { DialogsProvider } from '@/components/ui/dialogs';
 import { ToastProvider } from '@/components/ui/toasts';
 import { AuthProvider } from '@/lib/auth';
@@ -26,6 +27,7 @@ export function renderApp(root: HTMLElement) {
           <DialogsProvider>
             <ToastProvider>
               <RouterProvider router={router} />
+              <LocationConsent />
             </ToastProvider>
           </DialogsProvider>
         </AuthProvider>

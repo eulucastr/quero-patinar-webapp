@@ -35,8 +35,10 @@
     "pmtiles": "^4.5.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-easy-crop": "^6.2.5",
     "react-map-gl": "^8.2.0",
-    "supercluster": "^8.0.1"
+    "supercluster": "^8.0.1",
+    "yet-another-react-lightbox": "^3.32.2"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

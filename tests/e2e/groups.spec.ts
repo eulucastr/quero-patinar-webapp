@@ -1,13 +1,12 @@
-import { confirmLocation, expect, goToSection, openCreateMenu, signIn, test, testImage, toasts } from './fixtures';
+import { confirmLocation, expect, goToSection, pickImage, signIn, test, toasts } from './fixtures';
 
 test.describe('Grupos', () => {
   test('cria com logo, edita e apaga com confirmação @smoke', async ({ page, member }) => {
     void member;
-    await page.goto('/');
-    await (await openCreateMenu(page)).getByRole('button', { name: 'Novo grupo' }).click();
+    await page.goto('/novo-grupo');
 
     const name = `Rolê ${Date.now().toString().slice(-6)}`;
-    await page.locator('input[type=file]').setInputFiles(testImage());
+    await pickImage(page);
     await page.getByLabel('Nome do grupo').fill('Patins no Ibirapuera');
     await page.getByLabel('Cidade').fill('são paulo');
     await confirmLocation(page);

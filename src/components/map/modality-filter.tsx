@@ -1,27 +1,18 @@
 import { ChipSelect } from '@/components/ui/chip-select';
-import { MODALITIES, type Profile } from '@/lib/profile';
+import { useModalities } from '@/lib/use-modalities';
 
-type Modality = Profile['modalities'][number];
-
-const OPTIONS = [{ value: null, label: 'Todas' }, ...MODALITIES];
-
-/** Filtro de modalidade dos picos e eventos no mapa. */
-export function ModalityFilter({
-  value,
-  onChange,
-}: {
-  value: Modality | null;
-  onChange: (value: Modality | null) => void;
-}) {
+/** Filtro de modalidade dos lugares e eventos no mapa (só as modalidades ativas). */
+export function ModalityFilter({ value, onChange }: { value: string | null; onChange: (value: string | null) => void }) {
+  const options = [{ value: null, label: 'Todas' }, ...useModalities().active];
   return (
     <ChipSelect
       value={value}
-      options={OPTIONS}
+      options={options}
       onChange={onChange}
       placeholder="Modalidade"
       title="Filtrar por modalidade"
       selectedName={(label) => `Modalidade: ${label}`}
-      hint="Mostrar picos e eventos de"
+      hint="Mostrar lugares e eventos de"
       tone="spot"
       elevated
     />

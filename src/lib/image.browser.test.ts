@@ -28,19 +28,33 @@ async function size(blob: Blob) {
 }
 
 describe('prepareImage', () => {
-  it('logo: corta no centro em quadrado e reduz', async () => {
-    const result = await prepareImage(await photo(1200, 800), { square: true, maxSize: 512 });
-    expect(result.type).toBe('image/webp');
-    expect(await size(result)).toEqual([512, 512]);
+  it('foto de lugar: 4:3, inteiro de 1280x960 e miniatura de 341x256, em WebP', async () => {
+    const result = await prepareImage(await photo(4000, 3000), 'place');
+    expect(result.full.type).toBe('image/webp');
+    expect(await size(result.full)).toEqual([1280, 960]);
+    expect(await size(result.thumb)).toEqual([341, 256]);
+    // Foto em pé, sem recorte escolhido: o pedaço 4:3 do centro.
+    expect(await size((await prepareImage(await photo(3000, 4000), 'place')).full)).toEqual([1280, 960]);
   });
 
-  it('foto: mantém a proporção e não aumenta imagem pequena', async () => {
-    expect(await size(await prepareImage(await photo(3000, 2000), { maxSize: 1600 }))).toEqual([1600, 1067]);
-    expect(await size(await prepareImage(await photo(640, 480), { maxSize: 1600 }))).toEqual([640, 480]);
+  it('foto de perfil e logo: quadradas, inteiro de 1024 e miniatura de 256', async () => {
+    expect(await size((await prepareImage(await photo(3000, 2000), 'avatar')).thumb)).toEqual([256, 256]);
+    expect(await size((await prepareImage(await photo(3000, 2000), 'avatar')).full)).toEqual([1024, 1024]);
+    expect(await size((await prepareImage(await photo(3000, 2000), 'logo')).full)).toEqual([1024, 1024]);
   });
 
-  it('sempre cabe no limite de 2 MB dos buckets', async () => {
-    const result = await prepareImage(await photo(4000, 3000, true), { maxSize: 1600 });
-    expect(result.size).toBeLessThanOrEqual(2 * 1024 * 1024);
+  it('usa o pedaço recortado, e nunca aumenta uma imagem pequena', async () => {
+    const cropped = await prepareImage(await photo(3000, 2000), 'place', { x: 100, y: 100, width: 800, height: 600 });
+    expect(await size(cropped.full)).toEqual([800, 600]);
+    expect(await size(cropped.thumb)).toEqual([341, 256]);
+    const small = await prepareImage(await photo(200, 150), 'place');
+    expect(await size(small.full)).toEqual([200, 150]);
+    expect(await size(small.thumb)).toEqual([200, 150]);
+  });
+
+  it('comprime bem: a miniatura é bem menor que o inteiro, e tudo cabe nos 2 MB', async () => {
+    const result = await prepareImage(await photo(4000, 3000, true), 'place');
+    expect(result.full.size).toBeLessThanOrEqual(2 * 1024 * 1024);
+    expect(result.thumb.size).toBeLessThan(result.full.size / 5);
   });
 });

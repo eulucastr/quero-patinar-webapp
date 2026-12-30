@@ -1,6 +1,6 @@
-import { setWorkerUrl } from 'maplibre-gl';
+import { setWorkerUrl, type Map as MapLibre } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
-import type { ReactNode, Ref } from 'react';
+import { useEffect, useEffectEvent, useState, type ReactNode, type Ref } from 'react';
 import MapGL, {
   AttributionControl,
   NavigationControl,
@@ -9,8 +9,9 @@ import MapGL, {
   type ViewStateChangeEvent,
 } from 'react-map-gl/maplibre';
 
+import { listenLongPress } from '@/components/map/long-press';
 import { useMapStyle } from '@/components/map/map-style';
-import type { View } from '@/lib/location';
+import type { Point, View } from '@/lib/location';
 import { useIsDark } from '@/lib/theme';
 
 // O MapLibre monta o endereço do worker em tempo de execução, e o Vite não o incluiria no build:
@@ -48,6 +49,8 @@ type Props = {
   onMoveEnd?: (event: ViewStateChangeEvent) => void;
   /** O mapa terminou de carregar o estilo. */
   onReady?: (map: MapRef) => void;
+  /** Segurou num ponto vazio do mapa (dedo ou mouse), ou clicou com o botão direito. */
+  onLongPress?: (point: Point) => void;
 };
 
 /** Mapa base do app (MapLibre), no tema claro ou escuro. */
@@ -62,9 +65,18 @@ export function AppMap({
   onMove,
   onMoveEnd,
   onReady,
+  onLongPress,
 }: Props) {
   const dark = useIsDark();
   const style = useMapStyle(dark);
+  const [loaded, setLoaded] = useState<MapLibre | null>(null);
+
+  const longPress = useEffectEvent((point: Point) => onLongPress?.(point));
+  const listening = !!onLongPress && !still;
+  useEffect(() => {
+    if (!loaded || !listening) return;
+    return listenLongPress(loaded, longPress);
+  }, [loaded, listening]);
 
   return (
     <div className={`relative bg-accent ${className}`}>
@@ -92,6 +104,7 @@ export function AppMap({
               ?.classList.remove('maplibregl-compact-show');
             // Mapa parado é só ilustração: o desenho some para leitores de tela; o botão ⓘ continua acessível.
             if (still) target.getCanvasContainer().setAttribute('aria-hidden', 'true');
+            setLoaded(target);
             onReady?.(target as unknown as MapRef);
           }}
           onClick={onClick}

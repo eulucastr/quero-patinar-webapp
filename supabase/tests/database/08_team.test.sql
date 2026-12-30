@@ -113,7 +113,7 @@ delete from public.groups where name = 'Grupo do Bruno';
 select pg_temp.as_postgres();
 select is_empty(
   $$ select 1 from public.spots where name = 'Pista do Bruno' union all select 1 from public.groups where name = 'Grupo do Bruno' $$,
-  'a moderação apaga picos e grupos de qualquer pessoa'
+  'a moderação apaga lugares e grupos de qualquer pessoa'
 );
 
 -- 7. Remover da equipe.

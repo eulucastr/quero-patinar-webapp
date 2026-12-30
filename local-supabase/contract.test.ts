@@ -46,8 +46,12 @@ describe.skipIf(!running)('local-supabase com supabase-js', () => {
     expect(error?.code).toBe('user_already_exists');
   });
 
-  it('quem não entrou não lê nada', async () => {
-    const { error } = await client().from('profiles').select('id');
+  it('quem não entrou lê só o público (ex.: perfis), e nada privado', async () => {
+    // Modo visitante (20270106000000_visitantes.sql): perfis, lugares, grupos e eventos são abertos para ver.
+    const profiles = await client().from('profiles').select('id');
+    expect(profiles.error).toBeNull();
+    expect(profiles.data?.length).toBeGreaterThan(0);
+    const { error } = await client().from('profiles_private').select('id');
     expect(error?.code).toBe('42501');
   });
 
@@ -80,8 +84,13 @@ describe.skipIf(!running)('local-supabase com supabase-js', () => {
       .limit(2);
     expect(error).toBeNull();
     expect(data?.map((spot) => spot.name)).toEqual(['Aterro do Flamengo', 'Marquise do Ibirapuera']);
-    const groups = await ana.from('groups').select('id').not('latitude', 'is', null);
-    expect(groups.data).toHaveLength(3);
+    // O banco de desenvolvimento pode ter grupos além dos de exemplo: confere contra o que ele tem de fato.
+    const all = await ana.from('groups').select('id, latitude');
+    const located = await ana.from('groups').select('id').not('latitude', 'is', null);
+    expect(located.error).toBeNull();
+    const ids = (rows: { id: string }[] | null) => (rows ?? []).map((row) => row.id).sort();
+    expect(ids(located.data)).toEqual(ids((all.data ?? []).filter((group) => group.latitude !== null)));
+    expect(ids(located.data)).toEqual(expect.arrayContaining([IBIRAPUERA, INICIANTES_BH]));
   });
 
   it('faz embed muitos-para-um com apelido e dica de chave', async () => {
@@ -111,8 +120,9 @@ describe.skipIf(!running)('local-supabase com supabase-js', () => {
   it('chama rpc escalar, de tabela e void', async () => {
     expect((await ana.rpc('is_admin')).data).toBe(false);
     expect((await admin.rpc('is_admin')).data).toBe(true);
-    const shared = await ana.rpc('get_shared_details', { p_user_id: ADMIN });
-    expect(shared.data).toEqual([{ age: expect.any(Number), gender: 'mulher' }]);
+    // Tabela de uma coluna só: objetos, como no PostgREST ([{ whatsapp: … }], não [valor]).
+    const shared = await ana.rpc('get_profile_details', { p_user_id: ADMIN });
+    expect(shared.data).toEqual([{ whatsapp: null }]);
     const denied = await ana.rpc('set_review_status', { p_kind: 'group', p_id: INICIANTES_BH, p_status: 'approved' });
     expect(denied.error?.message).toBe('apenas_admin');
   });
@@ -167,13 +177,13 @@ describe.skipIf(!running)('local-supabase com supabase-js', () => {
     expect(gone.data).toBeNull();
   });
 
-  it('admin cria pico já aprovado; outra pessoa cria pendente', async () => {
-    const spot = { name: `Pico ${Date.now()}`, description: null, latitude: -22.9, longitude: -43.2, modalities: ['street'], photo_path: null };
+  it('admin cria lugar já aprovado; outra pessoa cria pendente', async () => {
+    const spot = { name: `Lugar ${Date.now()}`, description: null, latitude: -22.9, longitude: -43.2, modalities: ['street'], photo_path: null };
     expect((await admin.from('spots').insert(spot)).error).toBeNull();
     expect((await ana.from('spots').insert({ ...spot, name: `${spot.name} b` })).error).toBeNull();
     const rows = await admin.from('spots').select('name, status').in('name', [spot.name, `${spot.name} b`]).order('name');
     expect(rows.data?.map((row) => row.status)).toEqual(['approved', 'pending']);
-    // Não deixa picos de teste no banco de desenvolvimento (a moderação pode apagar).
+    // Não deixa lugares de teste no banco de desenvolvimento (a moderação pode apagar).
     expect((await admin.from('spots').delete().in('name', [spot.name, `${spot.name} b`])).error).toBeNull();
   });
 

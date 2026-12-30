@@ -1,5 +1,40 @@
 import { expect, goToSection, signIn, sql, test } from './fixtures';
 
+test('no cadastro, o usuário vem do nome (com número se já existir), e dá para editar e apagar', async ({
+  page,
+  createUser,
+}) => {
+  await signIn(page, await createUser({ profile: false }));
+  await page.goto('/completar-perfil');
+  const name = page.getByLabel('Nome', { exact: true });
+  const username = page.getByLabel('Nome de usuário', { exact: true });
+
+  // Acompanha o nome: sem acentos, minúsculas, palavras com _.
+  const tag = Date.now().toString().slice(-6);
+  await name.fill(`Rita Patins ${tag}`);
+  await expect(username).toHaveValue(`rita_patins_${tag}`);
+  await expect(page.getByText('✓ Disponível')).toBeVisible();
+
+  // "admin" já existe (conta de exemplo): ganha um número no fim.
+  await name.fill('Admin');
+  await expect(username).toHaveValue('admin2');
+
+  // Depois que a pessoa mexe no usuário, o nome não o muda mais.
+  await username.fill(`minha_vez_${tag}`);
+  await name.fill(`Outro Nome ${tag}`);
+  await expect(page.getByText('✓ Disponível')).toBeVisible();
+  await expect(username).toHaveValue(`minha_vez_${tag}`);
+
+  // Apagar tudo (só o usuário): o campo fica vazio e pronto para digitar; o nome continua.
+  await page.getByRole('button', { name: 'Apagar nome de usuário' }).click();
+  await expect(username).toHaveValue('');
+  await expect(username).toBeFocused();
+  await expect(name).toHaveValue(`Outro Nome ${tag}`);
+  await expect(page.getByRole('button', { name: 'Apagar nome de usuário' })).toHaveCount(0);
+  await username.pressSequentially('rita');
+  await expect(username).toHaveValue('rita');
+});
+
 test('completa o perfil em 4 etapas, com as validações de cada uma @smoke', async ({ page, createUser }) => {
   await signIn(page, await createUser({ profile: false }));
   await page.goto('/');
@@ -11,11 +46,11 @@ test('completa o perfil em 4 etapas, com as validações de cada uma @smoke', as
   await next.click();
   await expect(page.getByText('Escreva seu nome.')).toBeVisible();
   await page.getByLabel('Nome', { exact: true }).fill('Júlia Rodas');
-  await page.getByLabel('Nome de usuário').fill('Ana.Patina!'); // vira minúsculas, sem símbolos
-  await expect(page.getByLabel('Nome de usuário')).toHaveValue('ana.patina');
+  await page.getByLabel('Nome de usuário', { exact: true }).fill('Ana.Patina!'); // vira minúsculas, sem símbolos
+  await expect(page.getByLabel('Nome de usuário', { exact: true })).toHaveValue('ana.patina');
   await expect(page.getByText('✗ Já em uso')).toBeVisible();
   const username = `julia_${Date.now().toString().slice(-6)}`;
-  await page.getByLabel('Nome de usuário').fill(username);
+  await page.getByLabel('Nome de usuário', { exact: true }).fill(username);
   await expect(page.getByText('✓ Disponível')).toBeVisible();
   await page.getByLabel('Data de nascimento').fill('01012015');
   await expect(page.getByLabel('Data de nascimento')).toHaveValue('01/01/2015');
@@ -58,7 +93,7 @@ test('completa o perfil em 4 etapas, com as validações de cada uma @smoke', as
   await page.getByLabel('Sobre você (opcional)').fill('Patinando há 1 ano.');
   await page.getByRole('button', { name: 'Concluir' }).click();
 
-  await expect(page.getByRole('combobox', { name: 'Buscar picos, grupos e eventos' })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Buscar lugares, grupos e eventos' })).toBeVisible();
   await goToSection(page, 'Perfil');
   await expect(page.getByText('Júlia Rodas')).toBeVisible();
   await expect(page.getByText(`@${username}`)).toBeVisible();
@@ -81,7 +116,7 @@ test('perfil antigo sem CEP precisa completar, com o resto já preenchido', asyn
   await page.getByRole('button', { name: 'Continuar' }).click();
   await page.getByRole('button', { name: 'Continuar' }).click();
   await page.getByRole('button', { name: 'Concluir' }).click();
-  await expect(page.getByRole('combobox', { name: 'Buscar picos, grupos e eventos' })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Buscar lugares, grupos e eventos' })).toBeVisible();
 
   const [saved] = await sql`select cep, home_latitude from public.profiles_private where id = ${user.id}`;
   expect(saved).toEqual({ cep: '22250040', home_latitude: -22.947 });

@@ -18,7 +18,7 @@ export function DistanceFilter({
 }: {
   value: Radius;
   onChange: (value: Radius) => void;
-  tone: 'group' | 'event';
+  tone: 'spot' | 'group' | 'event';
   disabled?: boolean;
 }) {
   return (

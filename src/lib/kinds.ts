@@ -6,7 +6,7 @@ export type ContentKind = 'spot' | 'group' | 'event';
 // Classes completas, para o Tailwind encontrar.
 export const KIND = {
   spot: {
-    label: 'Pico',
+    label: 'Lugar',
     icon: location,
     fill: 'bg-spot text-on-spot',
     ring: 'border-spot',

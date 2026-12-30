@@ -1,5 +1,6 @@
-import type { ReviewStatus } from '@/lib/review';
-import { imageUrl, removeImage } from '@/lib/storage';
+import { PERSON_FIELDS, type Person } from '@/lib/people';
+import { visibleFilter, type ReviewStatus } from '@/lib/review';
+import { imageSources, removeImage } from '@/lib/storage';
 import { supabase } from '@/lib/supabase';
 
 export type Group = {
@@ -15,7 +16,7 @@ export type Group = {
   memberCount: number;
 };
 
-export type Member = { id: string; username: string; name: string };
+export type Member = Person;
 
 export type GroupInput = {
   name: string;
@@ -38,11 +39,13 @@ function toGroup({ group_members, ...group }: Row): Group {
 
 const client = () => supabase;
 
-export function logoUrl(path: string | null) {
-  return imageUrl('group-logos', path);
+/** O logo do grupo (miniatura e inteiro). */
+export function logoImage(path: string | null) {
+  return imageSources('group-logos', path);
 }
 
-export async function fetchMyGroups(userId: string) {
+export async function fetchMyGroups(userId: string | null) {
+  if (!userId) return [];
   const memberships = await client().from('group_members').select('group_id').eq('user_id', userId);
   if (memberships.error) throw memberships.error;
   if (memberships.data.length === 0) return [];
@@ -60,12 +63,12 @@ export async function fetchMyGroups(userId: string) {
 }
 
 /** Grupos com local marcado, para o mapa. Os recusados só aparecem para quem criou. */
-export async function fetchMapGroups(userId: string) {
+export async function fetchMapGroups(userId: string | null) {
   const { data, error } = await client()
     .from('groups')
     .select(GROUP_FIELDS)
     .not('latitude', 'is', null)
-    .or(`status.neq.rejected,created_by.eq.${userId}`)
+    .or(visibleFilter(userId))
     .limit(500);
   if (error) throw error;
   return (data as Row[]).map(toGroup);
@@ -74,7 +77,7 @@ export async function fetchMapGroups(userId: string) {
 export async function fetchGroup(id: string) {
   const [group, members] = await Promise.all([
     client().from('groups').select(GROUP_FIELDS).eq('id', id).maybeSingle(),
-    client().from('group_members').select('profiles(id, username, name)').eq('group_id', id).order('joined_at'),
+    client().from('group_members').select(`profiles(${PERSON_FIELDS})`).eq('group_id', id).order('joined_at'),
   ]);
   if (group.error) throw group.error;
   if (members.error) throw members.error;

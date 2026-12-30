@@ -11,7 +11,8 @@ import type { EventInput } from '@/lib/events';
 import { focusFirstError } from '@/lib/focus-error';
 import { cityAt } from '@/lib/geocoding';
 import type { Point } from '@/lib/location';
-import { MODALITIES, type Profile } from '@/lib/profile';
+import { type Profile } from '@/lib/profile';
+import { useModalities } from '@/lib/use-modalities';
 import { groupsIAdminQuery } from '@/lib/queries';
 
 type Props = {
@@ -28,6 +29,8 @@ type Errors = Partial<Record<'title' | 'date' | 'start' | 'end' | 'point' | 'cit
 const NO_GROUP = '';
 
 export function EventForm({ userId, ownerId = userId, initial, submitLabel, onSubmit }: Props) {
+  // As ativas e as arquivadas que o evento já tinha ao abrir.
+  const modalityOptions = useModalities().choices(initial.modalities ?? []);
   const startsAt = initial.starts_at ? new Date(initial.starts_at) : null;
   const endsAt = initial.ends_at ? new Date(initial.ends_at) : null;
   const [title, setTitle] = useState(initial.title ?? '');
@@ -142,7 +145,7 @@ export function EventForm({ userId, ownerId = userId, initial, submitLabel, onSu
       </div>
       <LocationRow
         kind="event"
-        marked={!!point}
+        point={point}
         error={errors.point}
         disabled={saving}
         onClick={() => setPicking(true)}
@@ -172,7 +175,7 @@ export function EventForm({ userId, ownerId = userId, initial, submitLabel, onSu
       />
       <ChoiceGroup
         label="Modalidades"
-        options={MODALITIES}
+        options={modalityOptions}
         selected={modalities}
         multiple
         error={errors.modalities}

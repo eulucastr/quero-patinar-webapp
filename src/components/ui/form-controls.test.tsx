@@ -31,8 +31,8 @@ describe('ChoiceGroup', () => {
 
 describe('TextField', () => {
   it('liga o rótulo ao campo e o erro à descrição', async () => {
-    const screen = await render(<TextField label="Nome do pico" error="Use pelo menos 3 letras." defaultValue="ab" />);
-    const input = screen.getByLabelText('Nome do pico');
+    const screen = await render(<TextField label="Nome do lugar" error="Use pelo menos 3 letras." defaultValue="ab" />);
+    const input = screen.getByLabelText('Nome do lugar');
     await expect.element(input).toHaveValue('ab');
     await expect.element(input).toHaveAttribute('aria-invalid', 'true');
     await expect.element(input).toHaveAccessibleDescription('Use pelo menos 3 letras.');

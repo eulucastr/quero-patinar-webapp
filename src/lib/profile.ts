@@ -6,20 +6,6 @@ export const SKATES = [
   { value: 'quad', label: 'Quad' },
 ] as const;
 
-export const MODALITIES = [
-  { value: 'passeio', label: 'Passeio' },
-  { value: 'street', label: 'Street' },
-  { value: 'park', label: 'Park' },
-  { value: 'slalom', label: 'Slalom' },
-  { value: 'velocidade', label: 'Velocidade' },
-  { value: 'downhill', label: 'Downhill' },
-  { value: 'danca', label: 'Dança' },
-  { value: 'artistico', label: 'Artístico' },
-  { value: 'hockey', label: 'Hockey' },
-  { value: 'derby', label: 'Roller derby' },
-  { value: 'outra', label: 'Outra' },
-] as const;
-
 export const LEVELS = [
   { value: 'iniciante', label: 'Iniciante' },
   { value: 'intermediario', label: 'Intermediário' },
@@ -40,7 +26,8 @@ export type Profile = {
   name: string;
   city: string;
   skates: Value<typeof SKATES> | 'ambos'; // 'ambos' = inline e quad
-  modalities: Value<typeof MODALITIES>[];
+  /** Valores de public.modalities (a lista fica no banco; ver lib/modalities). */
+  modalities: string[];
   level: Value<typeof LEVELS>;
   bio: string | null;
   birth_date: string; // AAAA-MM-DD
@@ -50,7 +37,15 @@ export type Profile = {
   cep: string | null; // 8 dígitos; perfis antigos podem não ter (o app pede para completar)
   home_latitude: number | null; // ponto aproximado do CEP
   home_longitude: number | null;
+  /** Foto de perfil, no bucket avatars. */
+  avatar_path: string | null;
+  /** 55 + DDD + número, só dígitos. Só aparece para as outras pessoas se show_whatsapp. */
+  whatsapp: string | null;
+  show_whatsapp: boolean;
 };
+
+/** O que a função save_profile recebe (a foto e o WhatsApp são salvos à parte: saveExtras). */
+export type ProfileInput = Omit<Profile, 'avatar_path' | 'whatsapp' | 'show_whatsapp'>;
 
 export type Skate = Value<typeof SKATES>;
 
@@ -77,12 +72,12 @@ export async function fetchProfile(userId: string): Promise<Profile | null> {
   const [publicData, privateData] = await Promise.all([
     supabase
       .from('profiles')
-      .select('username, name, city, skates, modalities, level, bio')
+      .select('username, name, city, skates, modalities, level, bio, avatar_path')
       .eq('id', userId)
       .maybeSingle(),
     supabase
       .from('profiles_private')
-      .select('birth_date, gender, show_age, show_gender, cep, home_latitude, home_longitude')
+      .select('birth_date, gender, show_age, show_gender, cep, home_latitude, home_longitude, whatsapp, show_whatsapp')
       .eq('id', userId)
       .maybeSingle(),
   ]);
@@ -94,10 +89,26 @@ export async function fetchProfile(userId: string): Promise<Profile | null> {
   return { ...publicData.data, ...privateData.data } as Profile;
 }
 
-export async function saveProfile(profile: Profile) {
+export async function saveProfile(profile: ProfileInput) {
   const params = Object.fromEntries(Object.entries(profile).map(([key, value]) => [`p_${key}`, value]));
   const { error } = await supabase.rpc('save_profile', params);
   if (error) throw error;
+}
+
+/** Foto e WhatsApp (depois de save_profile: no cadastro, é ele que cria as linhas do perfil). */
+export async function saveExtras(
+  userId: string,
+  extras: Pick<Profile, 'avatar_path' | 'whatsapp' | 'show_whatsapp'>,
+) {
+  const [photo, contact] = await Promise.all([
+    supabase.from('profiles').update({ avatar_path: extras.avatar_path }).eq('id', userId),
+    supabase
+      .from('profiles_private')
+      .update({ whatsapp: extras.whatsapp, show_whatsapp: extras.show_whatsapp })
+      .eq('id', userId),
+  ]);
+  if (photo.error) throw photo.error;
+  if (contact.error) throw contact.error;
 }
 
 /** Converte DD/MM/AAAA em AAAA-MM-DD. Retorna null se a data não existir. */

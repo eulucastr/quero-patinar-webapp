@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { nearest } from './location';
+import { nearest, pointSearch, searchPoint } from './location';
 
 const copacabana = { latitude: -22.9711, longitude: -43.1822 };
 
@@ -24,5 +24,18 @@ describe('nearest', () => {
 
   it('lista vazia não tem mais próximo', () => {
     expect(nearest([], copacabana)).toBeNull();
+  });
+});
+
+describe('ponto na URL', () => {
+  it('lê lat e lng como números', () => {
+    expect(searchPoint(pointSearch({ lat: '-22.97', lng: -43.18 }))).toEqual({ latitude: -22.97, longitude: -43.18 });
+  });
+
+  it('sem as duas coordenadas, ou com lixo, não há ponto', () => {
+    expect(searchPoint(pointSearch({ lat: '-22.97' }))).toBeNull();
+    expect(searchPoint(pointSearch({ lat: 'abc', lng: '-43' }))).toBeNull();
+    expect(searchPoint(pointSearch({ lat: '', lng: '' }))).toBeNull();
+    expect(searchPoint(pointSearch({ lat: '200', lng: '-43' }))).toBeNull();
   });
 });

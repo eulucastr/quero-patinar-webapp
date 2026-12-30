@@ -1,20 +1,22 @@
-import { imageOutline } from 'ionicons/icons';
 import { useState, type FormEvent } from 'react';
 
 import { GroupLogo } from '@/components/group/group-logo';
 import { LocationPicker } from '@/components/map/location-picker';
 import { Button } from '@/components/ui/button';
-import { ImageInput } from '@/components/ui/image-input';
+import { ImageField } from '@/components/ui/image-field';
 import { LocationRow } from '@/components/ui/location-row';
 import { TextField } from '@/components/ui/text-field';
 import { focusFirstError } from '@/lib/focus-error';
 import { cityAt } from '@/lib/geocoding';
-import { logoUrl, type GroupInput } from '@/lib/groups';
+import { logoImage, type GroupInput } from '@/lib/groups';
+import type { PreparedImage } from '@/lib/image';
 import type { Point } from '@/lib/location';
 import { removeImage, uploadImage } from '@/lib/storage';
 
 type Props = {
   userId: string;
+  /** Quem criou o grupo (na edição pela moderação): o logo novo vai para a pasta dessa pessoa. */
+  ownerId?: string;
   initial: GroupInput;
   submitLabel: string;
   onSubmit: (input: GroupInput) => Promise<void>;
@@ -22,7 +24,7 @@ type Props = {
 
 type Errors = { name?: string; city?: string; point?: string; form?: string };
 
-export function GroupForm({ userId, initial, submitLabel, onSubmit }: Props) {
+export function GroupForm({ userId, ownerId = userId, initial, submitLabel, onSubmit }: Props) {
   const [name, setName] = useState(initial.name);
   const [city, setCity] = useState(initial.city);
   const [description, setDescription] = useState(initial.description ?? '');
@@ -32,7 +34,9 @@ export function GroupForm({ userId, initial, submitLabel, onSubmit }: Props) {
       : null,
   );
   const [picking, setPicking] = useState(false);
-  const [image, setImage] = useState<{ blob: Blob; preview: string } | null>(null);
+  // Logo novo (recortado, ainda não enviado) e se o guardado vai sair ao salvar.
+  const [image, setImage] = useState<PreparedImage | null>(null);
+  const [logoRemoved, setLogoRemoved] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const [saving, setSaving] = useState(false);
 
@@ -56,17 +60,20 @@ export function GroupForm({ userId, initial, submitLabel, onSubmit }: Props) {
 
     setSaving(true);
     let uploaded: string | null = null;
+    const oldPath = initial.logo_path;
     try {
-      if (image) uploaded = await uploadImage('group-logos', userId, image.blob);
+      if (image) uploaded = await uploadImage('group-logos', ownerId, image);
+      const logoPath = uploaded ?? (logoRemoved ? null : oldPath);
       await onSubmit({
         name: name.trim(),
         city: city.trim(),
         description: description.trim() || null,
-        logo_path: uploaded ?? initial.logo_path,
+        logo_path: logoPath,
         latitude: point.latitude,
         longitude: point.longitude,
       });
-      if (uploaded && initial.logo_path) await removeImage('group-logos', initial.logo_path);
+      // O logo antigo (inteiro e miniatura) sai só depois de salvar.
+      if (oldPath && logoPath !== oldPath) await removeImage('group-logos', oldPath);
     } catch (cause) {
       if (uploaded) await removeImage('group-logos', uploaded);
       if ((cause as { code?: string }).code === '23505') {
@@ -78,12 +85,24 @@ export function GroupForm({ userId, initial, submitLabel, onSubmit }: Props) {
 
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-4">
-      <div className="flex flex-col items-center gap-2">
-        <GroupLogo uri={image?.preview ?? logoUrl(initial.logo_path)} size={112} />
-        <ImageInput square onPicked={setImage}>
-          {(open) => <Button label="Escolher logo" icon={imageOutline} variant="accent" onClick={open} disabled={saving} />}
-        </ImageInput>
-      </div>
+      <ImageField
+        kind="logo"
+        noun="logo"
+        title="Logo do grupo"
+        stored={logoImage(initial.logo_path)}
+        picked={image}
+        removed={logoRemoved}
+        onPick={(picked) => {
+          setImage(picked);
+          setLogoRemoved(false);
+        }}
+        onRemove={() => {
+          setImage(null);
+          setLogoRemoved(true);
+        }}
+        disabled={saving}
+        placeholder={<GroupLogo image={null} size={112} />}
+      />
       <TextField
         label="Nome do grupo"
         value={name}
@@ -93,7 +112,7 @@ export function GroupForm({ userId, initial, submitLabel, onSubmit }: Props) {
       />
       <LocationRow
         kind="group"
-        marked={!!point}
+        point={point}
         error={errors.point}
         disabled={saving}
         onClick={() => setPicking(true)}

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { StackPage, useGoBack } from '@/components/ui/page';
 import { useToast } from '@/components/ui/toasts';
 import { useAuth } from '@/lib/auth';
+import { refreshAll } from '@/lib/queries';
 import { focusFirstError } from '@/lib/focus-error';
 
 export const Route = createFileRoute('/editar-perfil')({ component: EditarPerfilScreen });
@@ -23,6 +24,8 @@ function EditarPerfilScreen() {
     if (!form.validate(STEPS.map((step) => step.id))) return focusFirstError();
     if ((await form.save()) !== 'ok') return;
     await reload();
+    // O perfil que as outras pessoas veem (foto, WhatsApp…) também.
+    await refreshAll();
     toast('Perfil atualizado.');
     goBack();
   }

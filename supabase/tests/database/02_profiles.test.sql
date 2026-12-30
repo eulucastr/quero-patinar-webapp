@@ -59,18 +59,17 @@ update public.profiles set name = 'Outro nome' where id = :'bruno';
 select pg_temp.as_postgres();
 select is((select name from public.profiles where id = :'bruno'), 'Bruno', 'ninguém altera o perfil público de outra pessoa');
 
--- get_shared_details mostra só o que a pessoa deixou.
+-- Idade e gênero nunca saem do banco para outras pessoas (nem com show_age/show_gender ligados).
 select pg_temp.login(:'bruno');
-select results_eq(
-  $$ select age is not null, gender from public.get_shared_details('a0000000-0000-4000-8000-000000000001') $$,
-  $$ values (true, null::text) $$,
-  'Ana mostra a idade e esconde o gênero'
+select throws_ok(
+  $$ select * from public.get_shared_details('a0000000-0000-4000-8000-000000000001') $$,
+  '42501', null, 'ninguém chama mais a função antiga de idade e gênero'
 );
 select pg_temp.login(:'ana');
-select results_eq(
-  $$ select age, gender from public.get_shared_details('a0000000-0000-4000-8000-000000000002') $$,
-  $$ values (null::integer, 'homem'::text) $$,
-  'Bruno esconde a idade e mostra o gênero'
+select is(
+  pg_get_function_result('public.get_profile_details(uuid)'::regprocedure),
+  'TABLE(whatsapp text)',
+  'o perfil compartilha só o WhatsApp: nada de idade nem gênero'
 );
 
 -- Cadastro pela função save_profile.

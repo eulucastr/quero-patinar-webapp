@@ -19,7 +19,7 @@ import { useState, type ReactNode } from 'react';
 import { DateBadge } from '@/components/event/date-badge';
 import { GroupLogo } from '@/components/group/group-logo';
 import { MapHeader } from '@/components/map/map-header';
-import { Avatar } from '@/components/ui/avatar';
+import { PersonRow } from '@/components/person-row';
 import { Button, buttonClass } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useDialogs } from '@/components/ui/dialogs';
@@ -33,10 +33,12 @@ import { useAuth } from '@/lib/auth';
 import { durationLabel, isHappeningNow, longDayLabel, timeRange } from '@/lib/dates';
 import { distanceTo, formatDistance } from '@/lib/distance';
 import { attendEvent, deleteEvent, eventUrl, leaveEvent } from '@/lib/events';
-import { logoUrl } from '@/lib/groups';
-import { labelFor, MODALITIES } from '@/lib/profile';
+import { logoImage } from '@/lib/groups';
 import { eventQuery, refreshAll } from '@/lib/queries';
 import { useReference } from '@/lib/reference-point';
+import { shareLink } from '@/lib/share';
+import { useSignInGate } from '@/lib/sign-in-gate';
+import { useModalities } from '@/lib/use-modalities';
 
 export const Route = createFileRoute('/evento/$id')({ component: EventoScreen });
 
@@ -71,12 +73,15 @@ function InfoRow({ icon, label, main, detail }: { icon: string; label: string; m
 }
 
 function EventoScreen() {
+  const { label: modalityName } = useModalities();
   const { id } = Route.useParams();
   const goBack = useGoBack();
   const { confirm } = useDialogs();
   const toast = useToast();
   const { session, isAdmin: moderates } = useAuth();
-  const userId = session!.user.id;
+  // null para visitantes: veem o evento; dizer "Eu vou" pede para entrar.
+  const userId = session?.user.id ?? null;
+  const { requireSignIn } = useSignInGate();
   const { data, isError, refetch } = useQuery(eventQuery(id));
   const [busy, setBusy] = useState(false);
   const reference = useReference();
@@ -141,21 +146,9 @@ function EventoScreen() {
   async function share() {
     const url = eventUrl(event!.id);
     const text = `${event!.title} · ${longDayLabel(start)}, ${timeRange(start, end)}`;
-    // No celular abre o compartilhamento do sistema (WhatsApp, Instagram…); no computador, copia o link.
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: event!.title, text, url });
-      } catch {
-        // A pessoa fechou o compartilhamento.
-      }
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(url);
-      toast('Link do evento copiado.');
-    } catch {
-      toast('Não foi possível copiar o link.', { tone: 'error' });
-    }
+    const result = await shareLink({ title: event!.title, text, url });
+    if (result === 'copied') toast('Link do evento copiado.');
+    if (result === 'failed') toast('Não foi possível copiar o link.', { tone: 'error' });
   }
 
   async function confirmDelete() {
@@ -172,25 +165,26 @@ function EventoScreen() {
     <StackPage title={event.title} bare width="wide">
       <MapHeader view={view} height={220} pin="event" />
       <div className="mx-auto flex w-full max-w-xl flex-col pb-8 lg:max-w-5xl">
-        <div className="relative -mt-12 flex items-end gap-4 px-4">
+        {/* No celular a data sobe sobre o mapa; no computador fica logo abaixo dele, com as etiquetas centralizadas. */}
+        <div className="relative -mt-12 flex items-end gap-4 px-4 lg:mt-6 lg:items-center">
           <div className="rounded-lg bg-surface p-1">
             <DateBadge date={start} size="lg" />
           </div>
-          <div className="flex flex-wrap gap-1 pb-1">
+          <div className="flex flex-wrap gap-1 pb-1 lg:pb-0">
             <Tag icon={calendar} tone="event" label="Evento" />
             {happening && <Tag icon={timeOutline} tone="event" label="Acontecendo agora" />}
             {event.status === 'rejected' && <Tag icon={closeCircle} label="Recusado" />}
           </div>
         </div>
 
-        <div className="grid gap-4 p-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="grid grid-cols-1 gap-4 p-4 lg:grid-cols-[minmax(0,1fr)_340px]">
           <div className="flex flex-col gap-4">
             {/* Título, modalidades em destaque (texto, não etiquetas) e a descrição logo embaixo. */}
             <div className="flex flex-col gap-1.5">
               <h2 className="text-title">{event.title}</h2>
               <p className="text-label font-semibold text-event dark:text-[#f2786b]">
                 <span className="sr-only">Modalidades: </span>
-                {event.modalities.map((modality) => labelFor(MODALITIES, modality)).join(' · ')}
+                {event.modalities.map((modality) => modalityName(modality)).join(' · ')}
               </p>
               {event.description ? <p className="whitespace-pre-line">{event.description}</p> : null}
             </div>
@@ -235,7 +229,7 @@ function EventoScreen() {
             {event.group && (
               <Link to="/grupo/$id" params={{ id: event.group.id }} className="block rounded-lg">
                 <Card interactive className="flex-row! items-center gap-3!">
-                  <GroupLogo uri={logoUrl(event.group.logo_path)} size={44} />
+                  <GroupLogo image={logoImage(event.group.logo_path)} size={44} />
                   <div className="min-w-0">
                     <p className="text-label text-muted">Evento do grupo</p>
                     <p className="truncate text-subtitle">{event.group.name}</p>
@@ -259,12 +253,13 @@ function EventoScreen() {
                     aria-pressed={going}
                     disabled={busy || event.status === 'rejected'}
                     className="flex-1"
-                    onClick={() =>
+                    onClick={() => {
+                      if (!requireSignIn('Para confirmar presença em eventos, entre na sua conta.')) return;
                       run(
-                        () => (going ? leaveEvent(event.id, userId) : attendEvent(event.id)),
+                        () => (going ? leaveEvent(event.id, userId!) : attendEvent(event.id)),
                         going ? 'Presença cancelada.' : 'Presença confirmada. Até lá!',
-                      )
-                    }
+                      );
+                    }}
                   />
                   <Button
                     label="Compartilhar"
@@ -294,15 +289,13 @@ function EventoScreen() {
               {attendees.length === 0 && !ended && (
                 <p className="text-muted">Seja a primeira pessoa a dizer “Eu vou”.</p>
               )}
-              <ul className="flex flex-col gap-3">
+              <ul className="flex flex-col gap-1">
                 {attendees.map((attendee) => (
-                  <li key={attendee.id} className="flex items-center gap-3">
-                    <Avatar name={attendee.name} />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate">{attendee.name}</p>
-                      <p className="truncate text-label text-muted">@{attendee.username}</p>
-                    </div>
-                    {attendee.id === event.created_by && <Tag icon={star} label="organiza" />}
+                  <li key={attendee.id}>
+                    <PersonRow
+                      person={attendee}
+                      extra={attendee.id === event.created_by && <Tag icon={star} label="organiza" />}
+                    />
                   </li>
                 ))}
               </ul>

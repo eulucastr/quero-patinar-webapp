@@ -155,11 +155,28 @@
   stroke-width: 32px;
 }
 
-/* Créditos e zoom do mapa principal acima da barra flutuante (só no celular). */
+/*
+ * Créditos e zoom do mapa principal acima da barra flutuante (só no celular), e acima dos avisos e detalhes
+ * que aparecem na base: --map-bottom-stack é a altura deles, medida na tela do mapa (0 quando não há nada).
+ */
 @media (width < 64rem) {
   .map-above-tab-bar .maplibregl-ctrl-bottom-right,
   .map-above-tab-bar .maplibregl-ctrl-bottom-left {
-    bottom: calc(max(env(safe-area-inset-bottom), 12px) + 72px);
+    bottom: calc(max(env(safe-area-inset-bottom), 12px) + 72px + var(--map-bottom-stack, 0px));
+    transition: bottom 200ms ease-out;
+  }
+  /*
+   * Alinhados com os avisos da base (inset-x-4 e max-w-xl, centralizados): mesma borda direita e, sem as
+   * margens do MapLibre, o mesmo espaço de 8px que há entre um aviso e outro.
+   */
+  .map-above-tab-bar .maplibregl-ctrl-bottom-right {
+    right: max(1rem, calc((100% - 36rem) / 2));
+  }
+  .map-above-tab-bar .maplibregl-ctrl-bottom-right .maplibregl-ctrl {
+    margin: 0 0 8px;
+  }
+  .map-above-tab-bar .maplibregl-ctrl-bottom-right .maplibregl-ctrl:last-child {
+    margin-bottom: 0;
   }
 }
 
@@ -220,4 +237,41 @@
 }
 .dark .maplibregl-ctrl-attrib-button {
   filter: invert(1);
+}
+
+/* Segurar o dedo no mapa marca um ponto para criar algo: sem a lupa e o menu de seleção do iPhone. */
+.maplibregl-canvas {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* "O que vamos criar?" ao lado do ponto marcado: o cartão já tem fundo e sombra; sem a caixa e a ponta do MapLibre. */
+.create-popover {
+  z-index: 5;
+}
+.create-popover .maplibregl-popup-content {
+  background: none;
+  padding: 0;
+  box-shadow: none;
+  border-radius: 0;
+}
+.create-popover .maplibregl-popup-tip {
+  display: none;
+}
+
+/* Modo "marcar no mapa" (Criar, no computador): mira no lugar da mãozinha. Arrastar continua com a mão fechada. */
+.map-placing .maplibregl-canvas-container.maplibregl-interactive {
+  cursor: crosshair;
+}
+.map-placing .maplibregl-canvas-container.maplibregl-interactive:active {
+  cursor: grabbing;
+}
+
+/* Fileiras que rolam para o lado (filtros do mapa): sem a barra de rolagem, que no celular só atrapalha. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }

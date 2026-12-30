@@ -18,7 +18,14 @@ export function ReferenceNote({ reference }: { reference: ReturnType<typeof useR
     const cep = formatCep(reference.cep);
     if (reference.gps === 'locating')
       text = `Distâncias a partir do seu CEP ${cep} enquanto procuramos sua localização.`;
-    else if (reference.gps === 'denied')
+    else if (reference.gps === 'declined') {
+      text = `Distâncias a partir do seu CEP ${cep}.`;
+      action = (
+        <button type="button" className={LINK} onClick={reference.retryGps}>
+          Usar minha localização
+        </button>
+      );
+    } else if (reference.gps === 'denied')
       text = `Distâncias a partir do seu CEP ${cep}. Para usar onde você está, permita a localização nas configurações do navegador.`;
     else {
       text = `Distâncias a partir do seu CEP ${cep}: não conseguimos sua localização agora.`;
@@ -30,6 +37,13 @@ export function ReferenceNote({ reference }: { reference: ReturnType<typeof useR
     }
   } else if (reference.gps === 'locating') {
     text = 'Procurando sua localização…';
+  } else if (reference.gps === 'declined') {
+    text = 'Sem sua localização nem o ponto do seu CEP, não dá para calcular as distâncias.';
+    action = (
+      <button type="button" className={LINK} onClick={reference.retryGps}>
+        Usar minha localização
+      </button>
+    );
   } else {
     text = 'Não foi possível calcular as distâncias: sem localização e sem o ponto do seu CEP.';
     action = (

@@ -6,7 +6,7 @@ import { Card } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
 import { Tag } from '@/components/ui/tag';
 import { KIND, type ContentKind } from '@/lib/kinds';
-import type { Point } from '@/lib/location';
+import { directionsUrl, type Point } from '@/lib/location';
 import type { ReviewStatus } from '@/lib/review';
 
 type Props = {
@@ -21,11 +21,6 @@ type Props = {
   onClose: () => void;
   children?: ReactNode;
 };
-
-/** Rota até o local no app de mapas do aparelho (ou no Google Maps, no computador). */
-function directionsUrl({ latitude, longitude }: Point) {
-  return `https://www.google.com/maps/dir/?api=1&destination=${latitude},${longitude}`;
-}
 
 /** Detalhes do pino escolhido, subindo da base do mapa (no computador, no painel lateral). */
 export function MapSheet({ kind, title, subtitle, image, status, point, distance, onClose, children }: Props) {

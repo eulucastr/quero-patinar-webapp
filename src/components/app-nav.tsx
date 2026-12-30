@@ -1,17 +1,16 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
-import { add, calendar, map, notifications, people, person, shieldCheckmark } from 'ionicons/icons';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { add, calendar, location, logInOutline, map, notifications, people, person, shieldCheckmark } from 'ionicons/icons';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { Logo } from '@/components/logo';
-import { Button } from '@/components/ui/button';
-import { Dialog } from '@/components/ui/dialog';
 import { Icon } from '@/components/ui/icon';
 import { useAuth } from '@/lib/auth';
 import { unreadCountQuery } from '@/lib/queries';
+import { rememberReturnPath } from '@/lib/return-path';
 
 type Tab = {
-  to: '/' | '/comunidade' | '/eventos' | '/avisos' | '/moderacao' | '/perfil';
+  to: '/' | '/lugares' | '/comunidade' | '/eventos' | '/avisos' | '/moderacao' | '/perfil';
   label: string;
   icon: string;
   /** Cor do ícone quando a aba está aberta (classe completa, para o Tailwind encontrar). */
@@ -21,6 +20,7 @@ type Tab = {
 
 const TABS: Tab[] = [
   { to: '/', label: 'Mapa', icon: map },
+  { to: '/lugares', label: 'Lugares', icon: location, highlight: 'group-data-[status=active]:text-spot' },
   { to: '/comunidade', label: 'Comunidade', icon: people, highlight: 'group-data-[status=active]:text-group' },
   { to: '/eventos', label: 'Eventos', icon: calendar, highlight: 'group-data-[status=active]:text-event' },
   { to: '/avisos', label: 'Avisos', icon: notifications },
@@ -33,11 +33,14 @@ const TABS: Tab[] = [
 const BAR = 'bg-primary dark:bg-accent shadow-float';
 const ACTIVE = { exact: true, includeSearch: false } as const;
 
+/** As abas que visitantes (sem entrar) veem. */
+const GUEST_TABS: Tab['to'][] = ['/', '/lugares', '/comunidade', '/eventos'];
+
 /**
  * Mostra o nome da aba aberta só se ele couber inteiro na barra do celular; senão fica só o ícone
  * (a pílula branca já marca a aba). Nada de nome cortado com reticências.
  */
-function useLabelFits(label: string) {
+function useLabelFits(label: string, reserved = 0) {
   const bar = useRef<HTMLDivElement>(null);
   const measure = useRef<HTMLSpanElement>(null);
   const [fits, setFits] = useState(true);
@@ -48,14 +51,14 @@ function useLabelFits(label: string) {
     const check = () => {
       const items = element.querySelectorAll('a').length;
       // Largura interna da barra, menos os outros ícones (40px cada) e ícone + folgas da aba aberta (50px).
-      const available = element.clientWidth - 16 - (items - 1) * 40 - 50;
+      const available = element.clientWidth - 16 - (items - 1) * 40 - 50 - reserved;
       setFits((measure.current?.offsetWidth ?? 0) <= available);
     };
     check();
     const observer = new ResizeObserver(check);
     observer.observe(element);
     return () => observer.disconnect();
-  }, [label]);
+  }, [label, reserved]);
 
   return { bar, measure, fits };
 }
@@ -77,31 +80,44 @@ function Badge({ count }: { count: number }) {
  * no computador, uma barra lateral flutuante com os nomes das seções, em todas as telas.
  */
 export function AppNav({ showOnMobile }: { showOnMobile: boolean }) {
-  const navigate = useNavigate();
   const { isAdmin, session, profile } = useAuth();
-  const { data: unread = 0 } = useQuery({
+  const countsUnread = !!session && !!profile?.cep;
+  const { data: unread = 0, refetch: refreshUnread } = useQuery({
     ...unreadCountQuery(session?.user.id ?? ''),
-    enabled: !!session && !!profile?.cep,
+    enabled: countsUnread,
   });
   const nameOf = (tab: Tab) =>
     tab.to === '/avisos' && unread > 0 ? `${tab.label}, ${unread} ${unread === 1 ? 'novo' : 'novos'}` : tab.label;
-  const [adding, setAdding] = useState(false);
-  const tabs = TABS.filter((tab) => !tab.adminOnly || isAdmin);
+  const navigate = useNavigate();
+  // "Criar" leva ao mapa no modo de marcar o ponto (a mira): clicar no mapa escolhe onde.
+  const placing = useRouterState({
+    select: (state) => state.location.pathname === '/' && (state.location.search as { criar?: boolean }).criar === true,
+  });
+  // Visitantes (sem entrar) veem só as abas públicas, e um "Entrar" no lugar de Criar.
+  const guest = !session;
+  const tabs = TABS.filter((tab) => (!tab.adminOnly || isAdmin) && (!guest || GUEST_TABS.includes(tab.to)));
   const path = useRouterState({ select: (state) => state.location.pathname });
+  // Ao trocar de aba, confere se há avisos novos (só a contagem: um pedido pequeno). Ao abrir o app, a busca
+  // normal já confere.
+  const lastPath = useRef(path);
+  useEffect(() => {
+    if (lastPath.current === path) return;
+    lastPath.current = path;
+    if (countsUnread && TABS.some((tab) => tab.to === path)) void refreshUnread({ cancelRefetch: false });
+  }, [path, countsUnread, refreshUnread]);
+  const href = useRouterState({ select: (state) => state.location.href });
   const activeLabel = tabs.find((tab) => tab.to === path)?.label ?? '';
-  const { bar, measure, fits } = useLabelFits(activeLabel);
-
-  function create(to: '/novo-pico' | '/novo-grupo' | '/novo-evento') {
-    setAdding(false);
-    navigate({ to });
-  }
+  // O "Entrar" do celular é mais largo que um ícone: sobra menos espaço para o nome da aba aberta.
+  const { bar, measure, fits } = useLabelFits(activeLabel, guest ? 40 : 0);
+  // Entrando, volta para esta página.
+  const signIn = () => rememberReturnPath(href);
 
   return (
     <>
       {showOnMobile && (
         <nav
           aria-label="Principal"
-          className="fixed inset-x-4 bottom-safe z-30 mx-auto flex max-w-xl items-center gap-2 lg:hidden">
+          className="fixed inset-x-4 bottom-safe z-30 mx-auto flex max-w-xl items-center lg:hidden">
           <div
             ref={bar}
             className={`relative flex h-[60px] min-w-0 flex-1 items-center justify-between rounded-full px-2 ${BAR}`}>
@@ -127,14 +143,15 @@ export function AppNav({ showOnMobile }: { showOnMobile: boolean }) {
                 )}
               </Link>
             ))}
+            {guest && (
+              <Link
+                to="/entrar"
+                onClick={signIn}
+                className="flex h-11 shrink-0 items-center rounded-full bg-white px-4 text-label text-near-black">
+                Entrar
+              </Link>
+            )}
           </div>
-          <button
-            type="button"
-            aria-label="Adicionar"
-            onClick={() => setAdding(true)}
-            className={`flex size-[60px] shrink-0 items-center justify-center rounded-full text-white transition-transform active:scale-95 ${BAR}`}>
-            <Icon icon={add} className="size-7" />
-          </button>
         </nav>
       )}
 
@@ -148,13 +165,24 @@ export function AppNav({ showOnMobile }: { showOnMobile: boolean }) {
           <span className="text-subtitle leading-tight">Quero Patinar</span>
         </Link>
 
-        <button
-          type="button"
-          onClick={() => setAdding(true)}
-          className="mb-3 flex h-12 items-center gap-3 rounded-full border border-white/25 px-4 text-label text-[15px] text-white transition-colors hover:bg-white/10">
-          <Icon icon={add} className="size-[22px]" />
-          Criar
-        </button>
+        {guest ? (
+          <Link
+            to="/entrar"
+            onClick={signIn}
+            className="mb-3 flex h-12 items-center gap-3 rounded-full bg-white px-4 text-label text-[15px] text-near-black transition-opacity hover:opacity-90">
+            <Icon icon={logInOutline} className="size-[22px]" />
+            Entrar
+          </Link>
+        ) : (
+          <button
+            type="button"
+            aria-pressed={placing}
+            onClick={() => navigate({ to: '/', search: placing ? {} : { criar: true } })}
+            className="mb-3 flex h-12 items-center gap-3 rounded-full border border-white/25 px-4 text-label text-[15px] text-white transition-colors hover:bg-white/10 aria-pressed:bg-white aria-pressed:text-near-black">
+            <Icon icon={add} className="size-[22px]" />
+            Criar
+          </button>
+        )}
 
         {tabs.map((tab) => (
           <Link
@@ -171,13 +199,6 @@ export function AppNav({ showOnMobile }: { showOnMobile: boolean }) {
           </Link>
         ))}
       </nav>
-
-      <Dialog open={adding} title="O que vamos criar?" onClose={() => setAdding(false)}>
-        <p className="text-muted">Coloque no mapa para a galera achar.</p>
-        <Button label="Novo pico" variant="spot" onClick={() => create('/novo-pico')} />
-        <Button label="Novo grupo" variant="group" onClick={() => create('/novo-grupo')} />
-        <Button label="Novo evento" variant="event" onClick={() => create('/novo-evento')} />
-      </Dialog>
     </>
   );
 }

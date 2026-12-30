@@ -4,12 +4,13 @@ import { supabase } from '@/lib/supabase';
 
 // Avisos: criados pelo banco (recusa ou edição pela moderação, eventos novos dos grupos e perto do CEP).
 
-export type NotificationType = 'rejected' | 'edited' | 'deleted' | 'group_event' | 'nearby_event';
+export type NotificationType = 'rejected' | 'edited' | 'deleted' | 'group_event' | 'nearby_event' | 'photo_removed';
 
 export type AppNotification = {
   id: string;
   type: NotificationType;
-  subject_kind: ContentKind;
+  /** 'profile': avisos sobre o próprio perfil (a moderação tirou a foto). */
+  subject_kind: ContentKind | 'profile';
   subject_id: string;
   subject_name: string;
   latitude: number | null;

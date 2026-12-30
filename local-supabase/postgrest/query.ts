@@ -298,11 +298,15 @@ export class QueryBuilder {
       .join(', ');
 
     const call = `public.${quote(fn.name)}(${args})`;
+    // Linhas de verdade (com os nomes das colunas) vêm do "select * from": "from f() r" direto, numa tabela de
+    // uma coluna só, faria de r o valor solto, e não {"coluna": valor}.
+    const rows = `(select * from ${call}) r`;
     if (fn.returnsSet) {
+      if (fn.returnsComposite) return { fn, query: `select coalesce(json_agg(r), '[]'::json) as r from ${rows}` };
       return { fn, query: `select coalesce(json_agg(r), '[]'::json) as r from ${call} r` };
     }
     if (fn.returnType === 'void') return { fn, query: `select ${call}` };
-    if (fn.returnsComposite) return { fn, query: `select to_json(r) as r from ${call} r` };
+    if (fn.returnsComposite) return { fn, query: `select to_json(r) as r from ${rows}` };
     return { fn, query: `select to_json(${call}) as r` };
   }
 }

@@ -1,16 +1,19 @@
 import { Icon } from '@/components/ui/icon';
+import { StoredImage } from '@/components/ui/stored-image';
 import { KIND, type ContentKind } from '@/lib/kinds';
+import type { ImageSources } from '@/lib/storage';
 
 type Props = {
   kind: ContentKind;
-  uri?: string | null;
+  /** Foto do lugar ou logo do grupo (o pino usa a miniatura). */
+  image?: ImageSources | null;
   selected?: boolean;
   /** "2,4 km" de quem usa o app, numa etiqueta logo abaixo da ponta. */
   distance?: string | null;
 };
 
 /** Pino do mapa: anel e ponta na cor do tipo, conteúdo neutro (foto ou ícone). */
-export function MapPin({ kind, uri, selected = false, distance }: Props) {
+export function MapPin({ kind, image, selected = false, distance }: Props) {
   const { icon, ring, pointer } = KIND[kind];
   const size = selected ? 60 : 48;
 
@@ -19,13 +22,13 @@ export function MapPin({ kind, uri, selected = false, distance }: Props) {
       <div
         className={`flex items-center justify-center overflow-hidden rounded-full border-4 bg-surface text-fg transition-[width,height] ${ring}`}
         style={{ width: size, height: size }}>
-        {uri ? (
-          <img src={uri} alt="" className="size-full object-cover" draggable={false} />
+        {image ? (
+          <StoredImage src={image} alt="" className="size-full" />
         ) : (
           <Icon icon={icon} className={selected ? 'size-[30px]' : 'size-6'} />
         )}
       </div>
-      {uri && (
+      {image && (
         <span
           className={`absolute top-0 right-0 flex size-5 items-center justify-center rounded-full border-2 bg-surface text-fg ${ring}`}>
           <Icon icon={icon} className="size-[11px]" />

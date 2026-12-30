@@ -4,10 +4,10 @@ const MARKS = { border: 'bg-border', primary: 'bg-primary', spot: 'bg-spot', gro
 
 type Item = { label: string; value: string; tone?: keyof typeof MARKS };
 
-/** Linha de números, com um traço da cor do tipo acima de cada um. */
-export function Stats({ items }: { items: Item[] }) {
+/** Linha de números, com um traço da cor do tipo acima de cada um. `label`: nome do conjunto para leitores de tela. */
+export function Stats({ items, label }: { items: Item[]; label?: string }) {
   return (
-    <Card className="flex-row!">
+    <Card className="flex-row!" role={label ? 'group' : undefined} aria-label={label}>
       {items.map(({ label, value, tone = 'border' }) => (
         <div key={label} className="flex min-w-0 flex-1 flex-col items-center">
           <span className={`mb-1.5 h-1 w-6 rounded-sm ${MARKS[tone]}`} />

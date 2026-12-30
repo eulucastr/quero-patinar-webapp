@@ -92,7 +92,8 @@ export type ReviewDetail = {
   author: string | null;
   createdAt: string;
   city: string | null; // grupos e eventos
-  modalities: string[]; // picos e eventos
+  modalities: string[]; // lugares e eventos
+  attributes: string[]; // só lugares
   startsAt: string | null; // só eventos
   endsAt: string | null; // só eventos
   members: { id: string; username: string; name: string }[] | null; // só grupos
@@ -107,7 +108,7 @@ const DETAIL = {
   },
   spot: {
     table: 'spots',
-    fields: `name, ${COMMON}, modalities, photo_path, author:profiles(username)`,
+    fields: `name, ${COMMON}, modalities, attributes, photo_path, author:profiles(username)`,
   },
   event: {
     table: 'events',
@@ -144,8 +145,17 @@ export async function fetchReviewDetail(kind: ReviewKind, id: string): Promise<R
     createdAt: row.created_at as string,
     city: (row.city as string | undefined) ?? null,
     modalities: (row.modalities as string[] | undefined) ?? [],
+    attributes: (row.attributes as string[] | undefined) ?? [],
     startsAt: (row.starts_at as string | undefined) ?? null,
     endsAt: (row.ends_at as string | undefined) ?? null,
     members,
   };
+}
+
+/**
+ * Filtro do que aparece para quem pergunta: tudo menos o recusado; quem entrou vê também o que ela criou e foi
+ * recusado (o banco confere do mesmo jeito). `userId` null: visitante.
+ */
+export function visibleFilter(userId: string | null) {
+  return userId ? `status.neq.rejected,created_by.eq.${userId}` : 'status.neq.rejected';
 }

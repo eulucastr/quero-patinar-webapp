@@ -161,14 +161,14 @@ insert into public.spots (name, latitude, longitude, modalities, created_by) val
 select pg_temp.login(:'bruno');
 update public.spots set name = 'Invadida' where name = 'Pista da Ana';
 select pg_temp.as_postgres();
-select results_eq($$ select count(*)::int from public.spots where name = 'Pista da Ana' $$, array[1], 'só a moderação edita picos');
+select results_eq($$ select count(*)::int from public.spots where name = 'Pista da Ana' $$, array[1], 'só a moderação edita lugares');
 select pg_temp.login(:'admin');
-select lives_ok($$ update public.spots set name = 'Pista da Ana (centro)' where name = 'Pista da Ana' $$, 'a moderação edita picos');
+select lives_ok($$ update public.spots set name = 'Pista da Ana (centro)' where name = 'Pista da Ana' $$, 'a moderação edita lugares');
 select pg_temp.as_postgres();
 select results_eq(
   $$ select user_id, subject_kind, subject_name from public.notifications where type = 'edited' and subject_kind = 'spot' $$,
   $$ values ('a0000000-0000-4000-8000-000000000001'::uuid, 'spot'::text, 'Pista da Ana (centro)'::text) $$,
-  'quem criou o pico é avisado da edição, com o nome novo'
+  'quem criou o lugar é avisado da edição, com o nome novo'
 );
 select pg_temp.login(:'admin');
 select results_eq(
@@ -188,7 +188,7 @@ select pg_temp.as_postgres();
 select results_eq(
   $$ select user_id, type, subject_kind, subject_name from public.notifications where type = 'deleted' $$,
   $$ values ('a0000000-0000-4000-8000-000000000001'::uuid, 'deleted'::text, 'spot'::text, 'Pista da Ana (centro)'::text) $$,
-  'pico apagado pela moderação: quem criou recebe um aviso com o nome'
+  'lugar apagado pela moderação: quem criou recebe um aviso com o nome'
 );
 select pg_temp.login(:'ana');
 delete from public.events where title = 'Treino da Ana';

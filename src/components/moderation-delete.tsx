@@ -11,7 +11,7 @@ import type { ContentKind } from '@/lib/kinds';
 import { refreshAll } from '@/lib/queries';
 
 const TEXT: Record<ContentKind, { noun: string; done: string; message: string }> = {
-  spot: { noun: 'pico', done: 'Pico apagado.', message: 'O pico sai do mapa para todo mundo, com a foto.' },
+  spot: { noun: 'lugar', done: 'Lugar apagado.', message: 'O lugar sai do mapa para todo mundo, com a foto.' },
   group: {
     noun: 'grupo',
     done: 'Grupo apagado.',

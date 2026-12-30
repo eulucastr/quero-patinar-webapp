@@ -15,7 +15,7 @@ npm run test:all      # everything
 npm run build
 ```
 
-Run `npm run test:all` before declaring any task done.
+Only run the full suite (`npm run test:all`) when the user asks for it. Before declaring a task done, run `npm run lint`, `npm run typecheck` and only the tests related to what changed (e.g. `npx vitest run <path>`, `npx playwright test <spec>`).
 
 ## Testing rules
 

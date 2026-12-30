@@ -1,12 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { render } from 'vitest-browser-react';
+
+import { renderWithQuery } from '@/test/render-with-query';
 
 import { ModalityFilter } from './modality-filter';
 
 async function setup(value: Parameters<typeof ModalityFilter>[0]['value'] = null) {
   const onChange = vi.fn();
-  const screen = await render(
+  const screen = await renderWithQuery(
     <div>
       <p>fora</p>
       <ModalityFilter value={value} onChange={onChange} />

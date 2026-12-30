@@ -3,17 +3,17 @@ import { confirmLocation, expect, goToSection, openOnMap, signIn, test, toasts }
 test.describe('Moderação', () => {
   test('aprovar tira da fila e Desfazer devolve @smoke', async ({ page, admin, createUser, browser }) => {
     void admin;
-    // Alguém cria um pico pelo app.
+    // Alguém cria um lugar pelo app.
     const author = await createUser();
     const authorPage = await (await browser.newContext()).newPage();
     await signIn(authorPage, author);
-    await authorPage.goto('/novo-pico');
-    const name = `Pico ${Date.now().toString().slice(-6)}`;
-    await authorPage.getByLabel('Nome do pico').fill(name);
+    await authorPage.goto('/novo-lugar');
+    const name = `Lugar ${Date.now().toString().slice(-6)}`;
+    await authorPage.getByLabel('Nome do lugar').fill(name);
     await confirmLocation(authorPage);
     await authorPage.getByRole('checkbox', { name: 'Street' }).click();
-    await authorPage.getByRole('button', { name: 'Adicionar pico' }).click();
-    await expect(toasts(authorPage)).toContainText('Pico adicionado!');
+    await authorPage.getByRole('button', { name: 'Adicionar lugar' }).click();
+    await expect(toasts(authorPage)).toContainText('Lugar adicionado!');
 
     await page.goto('/');
     await goToSection(page, 'Moderação');
@@ -64,7 +64,7 @@ test.describe('Moderação', () => {
     await otherPage.goto(url);
     await expect(otherPage.getByRole('heading', { name: 'Grupo não encontrado' })).toBeVisible();
     await otherPage.goto('/');
-    await otherPage.getByRole('combobox', { name: 'Buscar picos, grupos e eventos' }).fill(name);
+    await otherPage.getByRole('combobox', { name: 'Buscar lugares, grupos e eventos' }).fill(name);
     await expect(otherPage.getByText(`Nada encontrado com “${name}”.`)).toBeVisible();
 
     // Quem criou ainda acha no mapa, marcado como recusado.
@@ -84,14 +84,14 @@ test.describe('Moderação', () => {
     const authorPage = await (await browser.newContext()).newPage();
     await signIn(authorPage, author);
 
-    // Um pico, apagado pela revisão.
-    await authorPage.goto('/novo-pico');
-    const spot = `Pico ${Date.now().toString().slice(-6)}`;
-    await authorPage.getByLabel('Nome do pico').fill(spot);
+    // Um lugar, apagado pela revisão.
+    await authorPage.goto('/novo-lugar');
+    const spot = `Lugar ${Date.now().toString().slice(-6)}`;
+    await authorPage.getByLabel('Nome do lugar').fill(spot);
     await confirmLocation(authorPage);
     await authorPage.getByRole('checkbox', { name: 'Street' }).click();
-    await authorPage.getByRole('button', { name: 'Adicionar pico' }).click();
-    await expect(toasts(authorPage)).toContainText('Pico adicionado!');
+    await authorPage.getByRole('button', { name: 'Adicionar lugar' }).click();
+    await expect(toasts(authorPage)).toContainText('Lugar adicionado!');
 
     await page.goto('/moderacao');
     await page
@@ -99,13 +99,13 @@ test.describe('Moderação', () => {
       .filter({ hasText: spot })
       .getByRole('link', { name: new RegExp(spot) })
       .click();
-    await page.getByRole('button', { name: 'Apagar pico' }).click();
+    await page.getByRole('button', { name: 'Apagar lugar' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Cancelar' }).click();
     await expect(page).toHaveURL(/\/revisao\//);
-    await page.getByRole('button', { name: 'Apagar pico' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Apagar pico' }).click();
+    await page.getByRole('button', { name: 'Apagar lugar' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Apagar lugar' }).click();
     await expect(page).toHaveURL(/\/moderacao$/);
-    await expect(toasts(page)).toContainText('Pico apagado.');
+    await expect(toasts(page)).toContainText('Lugar apagado.');
     await expect(page.getByText(spot)).toHaveCount(0);
 
     // Um grupo, apagado pela tela de edição da moderação.
@@ -128,7 +128,7 @@ test.describe('Moderação', () => {
 
     // Quem criou é avisado das exclusões (sem link: não há mais página).
     await authorPage.goto('/avisos');
-    await expect(authorPage.getByText(`A moderação apagou seu pico “${spot}”.`)).toBeVisible();
+    await expect(authorPage.getByText(`A moderação apagou seu lugar “${spot}”.`)).toBeVisible();
     const deletedGroup = authorPage.getByRole('listitem').filter({ hasText: `A moderação apagou seu grupo “${group}”.` });
     await expect(deletedGroup).toBeVisible();
     await expect(deletedGroup.getByRole('link')).toHaveCount(0);

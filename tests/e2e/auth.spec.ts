@@ -3,20 +3,23 @@ import { expect, goToSection, test } from './fixtures';
 test.describe('Entrar e sair', () => {
   test('entra com e-mail e senha e sai @smoke', async ({ page, createUser }) => {
     const user = await createUser();
+    // Sem entrar, o mapa já abre; "Entrar" fica na navegação.
     await page.goto('/');
+    await expect(page.getByRole('combobox', { name: 'Buscar lugares, grupos e eventos' })).toBeVisible();
+    await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: /^Entrar/ }).click();
     await expect(page).toHaveURL(/\/entrar$/);
 
     await page.getByLabel('E-mail').fill(user.email);
     await page.getByLabel('Senha', { exact: true }).fill(user.password);
     await page.getByRole('button', { name: 'Entrar', exact: true }).click();
 
-    await expect(page.getByRole('combobox', { name: 'Buscar picos, grupos e eventos' })).toBeVisible();
+    await expect(page.getByRole('combobox', { name: 'Buscar lugares, grupos e eventos' })).toBeVisible();
     await goToSection(page, 'Perfil');
     await page.getByRole('button', { name: 'Sair' }).click();
     await expect(page).toHaveURL(/\/entrar$/);
 
-    // Depois de sair, páginas internas voltam para o login.
-    await page.goto('/comunidade');
+    // Depois de sair, páginas pessoais voltam para o login (as públicas continuam abertas).
+    await page.goto('/avisos');
     await expect(page).toHaveURL(/\/entrar$/);
   });
 

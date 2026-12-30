@@ -17,7 +17,7 @@ describe('matchesFilter', () => {
     expect(matchesFilter(events, 'group')).toBe(false);
   });
 
-  it('modalidade vale para picos e eventos; grupos não têm modalidade', () => {
+  it('modalidade vale para lugares e eventos; grupos não têm modalidade', () => {
     const slalom = { kind: 'all', modality: 'slalom' } as const;
     expect(matchesFilter(slalom, 'spot', ['slalom', 'street'])).toBe(true);
     expect(matchesFilter(slalom, 'event', ['slalom'])).toBe(true);
